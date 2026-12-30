@@ -1,9 +1,19 @@
 export interface Route {
   id: string;
-  code?: any;
-  name?: any;
-  distributorId?: any;
-  regionCode?: any;
+  code?: string;
+  name?: string;
+  distributorId?: string;
+  regionCode?: string;
+  assignedSalesRepUserId?: string | null;
+  outletIds?: string[];
+  status?: any;
 }
 
-export type CreateRouteRequest = Record<string, unknown>;
+export interface CreateRouteRequest {
+  distributorId: string;
+  code: string;
+  name: string;
+  regionCode?: string | null;
+  assignedSalesRepUserId?: string | null;
+  outletIds?: string[] | null;
+}

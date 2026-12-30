@@ -2,6 +2,7 @@ using FmcgDms.Api.Authorization;
 using FmcgDms.Application.Common.Models;
 using FmcgDms.Application.DTOs;
 using FmcgDms.Application.Modules.Dms.SalesOrders;
+using FmcgDms.Application.Modules.Oms;
 using FmcgDms.Domain.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,7 @@ namespace FmcgDms.Api.Controllers.Dms;
 [ApiController]
 [Authorize]
 [Route("api/v1/dms/sales-orders")]
-public sealed class SalesOrdersController(ISalesOrderService service) : ControllerBase
+public sealed class SalesOrdersController(ISalesOrderService service, IOmsService oms) : ControllerBase
 {
     [HttpGet]
     [RequirePermission(DmsPermissionCatalog.SalesOrderView)]
@@ -61,5 +62,15 @@ public sealed class SalesOrdersController(ISalesOrderService service) : Controll
     {
         var result = await service.CancelAsync(id, ct);
         return Ok(ApiResponse<SalesOrderDto>.Ok(result));
+    }
+
+    [HttpPost("{id:guid}/push-to-oms")]
+    [RequirePermission(DmsPermissionCatalog.SalesOrderApprove, DmsPermissionCatalog.SalesOrderView)]
+    public async Task<ActionResult<ApiResponse<OrderDto>>> PushToOms(Guid id, CancellationToken ct)
+    {
+        // ensure approved path: try approve then push (idempotent push)
+        try { await service.ApproveAsync(id, ct); } catch { /* already approved or not draft */ }
+        var omsOrder = await oms.PushFromDmsAsync(new PushDmsOrderRequest(id), ct);
+        return Ok(ApiResponse<OrderDto>.Ok(omsOrder));
     }
 }

@@ -30,6 +30,13 @@ public partial class DmsDbContext
     public DbSet<GoodsReceipt> TwsGoodsReceipts => Set<GoodsReceipt>();
     public DbSet<StockTransfer> TwsTransfers => Set<StockTransfer>();
 
+    // Platform / advanced
+    public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
+    public DbSet<AppNotification> AppNotifications => Set<AppNotification>();
+    public DbSet<CycleCount> CycleCounts => Set<CycleCount>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<WarehouseLink> WarehouseLinks => Set<WarehouseLink>();
+
     private void ConfigureOmsTws(ModelBuilder b)
     {
         // OMS schema
@@ -236,6 +243,50 @@ public partial class DmsDbContext
             e.Property(x => x.Sku).HasMaxLength(64);
             e.Property(x => x.Quantity).HasPrecision(18, 4);
             e.HasIndex(x => new { x.TenantId, x.DocumentNo }).IsUnique();
+        });
+
+        b.Entity<FeatureFlag>(e =>
+        {
+            e.ToTable("feature_flags", "platform");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.FlagKey).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.FlagKey }).IsUnique();
+        });
+        b.Entity<AppNotification>(e =>
+        {
+            e.ToTable("notifications", "platform");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Type).HasMaxLength(32);
+            e.Property(x => x.Title).HasMaxLength(256).IsRequired();
+            e.Property(x => x.Body).HasMaxLength(1024);
+            e.Property(x => x.Link).HasMaxLength(512);
+            e.HasIndex(x => new { x.TenantId, x.UserId, x.IsRead });
+        });
+        b.Entity<CycleCount>(e =>
+        {
+            e.ToTable("cycle_counts", "tws");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.DocumentNo).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Sku).HasMaxLength(64).IsRequired();
+            e.Property(x => x.SystemQty).HasPrecision(18, 4);
+            e.Property(x => x.CountedQty).HasPrecision(18, 4);
+            e.Property(x => x.Status).HasMaxLength(16);
+        });
+        b.Entity<StockMovement>(e =>
+        {
+            e.ToTable("stock_movements", "tws");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Sku).HasMaxLength(64).IsRequired();
+            e.Property(x => x.MovementType).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Quantity).HasPrecision(18, 4);
+            e.Property(x => x.Reference).HasMaxLength(128);
+            e.Property(x => x.Reason).HasMaxLength(256);
+        });
+        b.Entity<WarehouseLink>(e =>
+        {
+            e.ToTable("warehouse_links", "platform");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.TenantId, x.OmsWarehouseId }).IsUnique();
         });
     }
 }

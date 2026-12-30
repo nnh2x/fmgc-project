@@ -72,8 +72,30 @@ public sealed class Order : Entity
     public OrderStatusHistory Confirm(Guid actorId) => Transition(OrderStatus.Confirmed, actorId, "confirm");
     public OrderStatusHistory Hold(Guid actorId, string reason)
     {
-        HoldReason = reason;
+        if (string.IsNullOrWhiteSpace(reason)) throw new DomainException("invalid_reason", "Hold reason required.");
+        if (Status is OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Closed)
+            throw new DomainException("invalid_status", "Cannot hold in current status.");
+        HoldReason = reason.Trim();
         return Transition(OrderStatus.OnHold, actorId, reason);
+    }
+    public OrderStatusHistory Unhold(Guid actorId)
+    {
+        if (Status != OrderStatus.OnHold) throw new DomainException("invalid_status", "Order is not on hold.");
+        HoldReason = null;
+        return Transition(OrderStatus.Confirmed, actorId, "unhold");
+    }
+    public void ApplyDiscount(decimal discount, Guid? actorId = null)
+    {
+        if (discount < 0) throw new DomainException("invalid_discount", "Discount cannot be negative.");
+        Discount = discount;
+        Recalc();
+        SetUpdated(actorId);
+    }
+    public void SetCustomer(Guid? customerId, string? customerName = null, Guid? actorId = null)
+    {
+        CustomerId = customerId;
+        if (!string.IsNullOrWhiteSpace(customerName)) CustomerName = customerName.Trim();
+        SetUpdated(actorId);
     }
     public OrderStatusHistory Allocate(Guid warehouseId, Guid actorId)
     {

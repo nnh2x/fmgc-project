@@ -1,15 +1,7 @@
 import { Injectable } from '@angular/core';
 import { AppMenuItem } from '../../shared/models/menu-item.model';
 
-/**
- * Sidebar modules (monolith):
- * - DMS  = Distribution
- * - OMS  = Order Management (đơn / fulfill / ship) — không chứa trade
- * - TM   = Trade Marketing (chiến dịch / KM / ngân sách) — code path /tms
- * - WMS  = Warehouse
- *
- * Lưu ý: "TMS" trong logistics thường = Transport. Ở đây /tms = Trade Marketing.
- */
+/** /tms = Trade Marketing (not Transport). */
 @Injectable({ providedIn: 'root' })
 export class MenuService {
   private readonly menus: AppMenuItem[] = [
@@ -25,6 +17,10 @@ export class MenuService {
         { key: '/dms/routes', label: 'Tuyến BH', icon: 'node-index' },
         { key: '/dms/visits', label: 'Viếng thăm', icon: 'schedule' },
         { key: '/dms/inventory', label: 'Tồn NPP', icon: 'database' },
+        { key: '/dms/sell-transactions', label: 'Sell-in/out', icon: 'swap' },
+        { key: '/dms/targets', label: 'Target', icon: 'aim' },
+        { key: '/dms/credit', label: 'Công nợ', icon: 'account-book' },
+        { key: '/dms/returns', label: 'Trả hàng field', icon: 'rollback' },
       ],
     },
     {
@@ -33,7 +29,9 @@ export class MenuService {
       icon: 'shopping',
       children: [
         { key: '/oms/orders', label: 'Đơn hàng', icon: 'file-text' },
+        { key: '/oms/fulfillments', label: 'Soạn hàng', icon: 'inbox' },
         { key: '/oms/shipments', label: 'Vận chuyển', icon: 'car' },
+        { key: '/oms/returns', label: 'Trả hàng OMS', icon: 'rollback' },
         { key: '/oms/warehouses', label: 'Kho fulfill', icon: 'home' },
         { key: '/oms/exceptions', label: 'Ngoại lệ đơn', icon: 'warning' },
       ],
@@ -46,6 +44,9 @@ export class MenuService {
         { key: '/tms/campaigns', label: 'Chiến dịch', icon: 'flag' },
         { key: '/tms/promotions', label: 'Khuyến mãi', icon: 'gift' },
         { key: '/tms/budgets', label: 'Ngân sách', icon: 'account-book' },
+        { key: '/tms/claims', label: 'Claim chi phí', icon: 'dollar' },
+        { key: '/tms/posm', label: 'POSM', icon: 'gift' },
+        { key: '/tms/executions', label: 'Retail execution', icon: 'check-square' },
       ],
     },
     {
@@ -53,8 +54,15 @@ export class MenuService {
       label: 'WMS',
       icon: 'database',
       children: [
+        { key: '/wms/dashboard', label: 'Dashboard', icon: 'dashboard' },
         { key: '/wms/warehouses', label: 'Kho hàng', icon: 'home' },
+        { key: '/wms/locations', label: 'Vị trí kho', icon: 'environment' },
         { key: '/wms/stock', label: 'Tồn kho', icon: 'inbox' },
+        { key: '/wms/goods-receipts', label: 'Nhập kho', icon: 'import' },
+        { key: '/wms/transfers', label: 'Chuyển kho', icon: 'swap' },
+        { key: '/wms/cycle-counts', label: 'Kiểm kê', icon: 'audit' },
+        { key: '/wms/stock-movements', label: 'Biến động tồn', icon: 'history' },
+        { key: '/wms/warehouse-links', label: 'Map OMS↔WMS', icon: 'link' },
       ],
     },
     {
@@ -65,6 +73,10 @@ export class MenuService {
         { key: '/system/user', label: 'Tài khoản', icon: 'user' },
         { key: '/system/role', label: 'Vai trò', icon: 'team' },
         { key: '/system/permission', label: 'Quyền hạn', icon: 'safety-certificate' },
+        { key: '/system/scopes', label: 'Data scope', icon: 'cluster' },
+        { key: '/system/notifications', label: 'Thông báo', icon: 'bell' },
+        { key: '/system/feature-flags', label: 'Feature flags', icon: 'flag' },
+        { key: '/system/import', label: 'CSV Import', icon: 'upload' },
         { key: '/system/audit', label: 'Nhật ký', icon: 'file-search' },
       ],
     },

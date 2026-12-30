@@ -1,0 +1,17 @@
+<app-page-container>
+  <app-page-header
+    title="Biến động tồn"
+    description="Lịch sử GR / transfer / adjust / cycle — WMS-T-004"
+    [breadcrumbs]="[{ label: 'WMS' }, { label: 'Movements' }]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+  />
+</app-page-container>

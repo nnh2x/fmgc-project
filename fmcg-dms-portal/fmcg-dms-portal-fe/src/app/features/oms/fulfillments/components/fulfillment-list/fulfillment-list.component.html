@@ -1,0 +1,65 @@
+<app-page-container>
+  <app-page-header
+    title="Soạn hàng (Fulfillment)"
+    description="Pick & Pack — OMS-T-002"
+    [breadcrumbs]="[{ label: 'Soạn hàng (Fulfillment)' }]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    settingsStorageKey="table-settings:fulfillment"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Pending') {
+      <app-base-button size="small" (click)="store.startPicking(row.id)">Bắt đầu pick</app-base-button>
+    }
+    @if (row.status === 'Picking') {
+      <app-base-button size="small" (click)="store.completePicking(row.id)">Xong pick</app-base-button>
+    }
+    @if (row.status === 'Picked') {
+      <app-base-button size="small" (click)="store.startPacking(row.id)">Bắt đầu pack</app-base-button>
+    }
+    @if (row.status === 'Packing') {
+      <app-base-button size="small" (click)="store.completePacking(row.id)">Xong pack</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo Soạn hàng (Fulfillment)"
+  [width]="480"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Order Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="orderId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Warehouse Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="warehouseId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Fulfillment #</nz-form-label>
+      <nz-form-control><input nz-input formControlName="fulfillmentNumber" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

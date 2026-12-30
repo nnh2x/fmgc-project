@@ -1,0 +1,26 @@
+<app-page-container>
+  <app-page-header title="Cycle count" [breadcrumbs]="[{ label: 'Cycle count' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" />
+</app-page-container>
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    <app-base-button size="small" (click)="doCount(row)">Nhập count</app-base-button>
+    <app-base-button size="small" (click)="store.post(row.id)">Post variance</app-base-button>
+  </div>
+</ng-template>
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Cycle count" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+<nz-form-item><nz-form-label nzRequired>Warehouse Id</nz-form-label><nz-form-control><input nz-input formControlName="warehouseId" /></nz-form-control></nz-form-item>
+<nz-form-item><nz-form-label nzRequired>Document No</nz-form-label><nz-form-control><input nz-input formControlName="documentNo" /></nz-form-control></nz-form-item>
+<nz-form-item><nz-form-label nzRequired>SKU</nz-form-label><nz-form-control><input nz-input formControlName="sku" /></nz-form-control></nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

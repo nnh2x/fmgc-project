@@ -1,0 +1,19 @@
+<app-page-container>
+  <app-page-header title="Map OMS WH ↔ WMS site" description="X-T-002 allocate check WMS stock" [breadcrumbs]="[{ label: 'WMS' }, { label: 'WH Link' }]">
+    <div actions>
+      <app-base-button type="default" (click)="load()">Refresh</app-base-button>
+      <app-base-button type="primary" (click)="openCreate()">Link</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table [columns]="columns()" [data]="items()" [loading]="loading()" [autoHeight]="true" />
+</app-page-container>
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Link warehouses" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item><nz-form-label nzRequired>OMS Warehouse Id</nz-form-label><nz-form-control><input nz-input formControlName="omsWarehouseId" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>WMS Warehouse Id</nz-form-label><nz-form-control><input nz-input formControlName="wmsWarehouseId" /></nz-form-control></nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

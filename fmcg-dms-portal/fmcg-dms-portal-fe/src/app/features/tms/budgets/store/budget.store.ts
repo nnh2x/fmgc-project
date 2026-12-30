@@ -6,87 +6,45 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { TradeBudgetService } from '../services/budget.service';
 import { CreateTradeBudgetRequest, TradeBudget } from '../models/budget.model';
 
-interface State {
-  items: TradeBudget[];
-  total: number;
-  page: number;
-  pageSize: number;
-  loading: boolean;
-  error: string | null;
-}
-
-const initial: State = {
-  items: [],
-  total: 0,
-  page: 1,
-  pageSize: 20,
-  loading: false,
-  error: null,
-};
-
 export const TradeBudgetStore = signalStore(
   { providedIn: 'root' },
-  withState(initial),
-  withComputed((s) => ({
-    isEmpty: computed(() => !s.loading() && s.items().length === 0),
-  })),
-  withMethods((store, api = inject(TradeBudgetService), message = inject(NzMessageService)) => ({
-    load: rxMethod<void>(
-      pipe(
-        tap(() => patchState(store, { loading: true, error: null })),
-        switchMap(() =>
-          api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
-            tap((page) =>
-              patchState(store, {
-                items: page.items,
-                total: page.totalCount,
-                loading: false,
-              }),
-            ),
-            catchError((err) => {
-              const msg = err?.error?.message ?? 'Load failed';
-              patchState(store, { loading: false, error: msg });
-              message.error(msg);
-              return of(null);
-            }),
-          ),
-        ),
-      ),
-    ),
-    setPage(page: number) {
-      patchState(store, { page });
-      this.load();
-    },
-    create: rxMethod<CreateTradeBudgetRequest>(
-      pipe(
+  withState({ items: [] as TradeBudget[], total: 0, page: 1, pageSize: 20, loading: false, error: null as string | null }),
+  withComputed((s) => ({ isEmpty: computed(() => !s.loading() && s.items().length === 0) })),
+  withMethods((store, api = inject(TradeBudgetService), message = inject(NzMessageService)) => {
+    const reload = () =>
+      api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
+        tap((page) => patchState(store, { items: page.items, total: page.totalCount, loading: false })),
+        catchError(() => { patchState(store, { loading: false }); return of(null); }),
+      );
+    return {
+      load: rxMethod<void>(pipe(
         tap(() => patchState(store, { loading: true })),
-        switchMap((body) =>
-          api.create(body).pipe(
-            tap(() => message.success('Đã lưu')),
-            switchMap(() =>
-              api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
-                tap((page) =>
-                  patchState(store, {
-                    items: page.items,
-                    total: page.totalCount,
-                    loading: false,
-                  }),
-                ),
-                catchError((err) => {
-                  message.error(err?.error?.message ?? 'Reload failed');
-                  patchState(store, { loading: false });
-                  return of(null);
-                }),
-              ),
-            ),
-            catchError((err) => {
-              message.error(err?.error?.message ?? 'Create failed');
-              patchState(store, { loading: false });
-              return of(null);
-            }),
-          ),
-        ),
-      ),
-    ),
-  })),
+        switchMap(() => api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
+          tap((page) => patchState(store, { items: page.items, total: page.totalCount, loading: false })),
+          catchError((err) => { message.error(err?.error?.message ?? 'Load failed'); patchState(store, { loading: false }); return of(null); }),
+        )),
+      )),
+      create: rxMethod<CreateTradeBudgetRequest>(pipe(
+        switchMap((body) => api.create(body).pipe(
+          tap(() => message.success('Đã tạo ngân sách')),
+          switchMap(() => reload()),
+          catchError((err) => { message.error(err?.error?.message ?? 'Create failed'); return of(null); }),
+        )),
+      )),
+      commit: rxMethod<{ id: string; amount: number }>(pipe(
+        switchMap(({ id, amount }) => api.commit(id, amount).pipe(
+          tap(() => message.success('Đã commit ngân sách')),
+          switchMap(() => reload()),
+          catchError((err) => { message.error(err?.error?.message ?? 'Commit failed'); return of(null); }),
+        )),
+      )),
+      postActual: rxMethod<{ id: string; amount: number }>(pipe(
+        switchMap(({ id, amount }) => api.postActual(id, amount).pipe(
+          tap(() => message.success('Đã ghi actual')),
+          switchMap(() => reload()),
+          catchError((err) => { message.error(err?.error?.message ?? 'Actual failed'); return of(null); }),
+        )),
+      )),
+    };
+  }),
 );

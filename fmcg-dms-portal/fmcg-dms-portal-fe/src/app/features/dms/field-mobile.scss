@@ -1,0 +1,14 @@
+/* PL-T-006 Field mobile pack */
+@media (max-width: 768px) {
+  .page-header__actions app-base-button,
+  .drawer-footer app-base-button,
+  app-base-table button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .page-header {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 8px;
+  }
+}

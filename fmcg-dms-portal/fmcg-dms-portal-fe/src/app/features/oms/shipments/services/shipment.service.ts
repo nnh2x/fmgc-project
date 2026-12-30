@@ -14,12 +14,16 @@ export class ShipmentService {
     const params = new HttpParams()
       .set('page', String(query.page ?? 1))
       .set('pageSize', String(query.pageSize ?? 20));
-    return this.http
-      .get<ApiResponse<PagedResult<Shipment>>>(this.base, { params })
-      .pipe(map((r) => r.data!));
+    return this.http.get<ApiResponse<PagedResult<Shipment>>>(this.base, { params }).pipe(map((r) => r.data!));
   }
 
   create(body: CreateShipmentRequest): Observable<Shipment> {
     return this.http.post<ApiResponse<Shipment>>(this.base, body).pipe(map((r) => r.data!));
+  }
+
+  updateStatus(id: string, status: string, podNote?: string | null): Observable<Shipment> {
+    return this.http
+      .post<ApiResponse<Shipment>>(`${this.base}/${id}/status`, { status, podNote: podNote ?? null })
+      .pipe(map((r) => r.data!));
   }
 }

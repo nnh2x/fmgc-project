@@ -62,6 +62,15 @@ public sealed class SalesRoute : Entity, ISoftDeletable
         SetUpdated(actorId);
     }
 
+    public void ReplaceOutlets(IReadOnlyList<Guid> outletIds, Guid? actorId = null)
+    {
+        _outlets.Clear();
+        var seq = 1;
+        foreach (var oid in outletIds.Distinct())
+            _outlets.Add(SalesRouteOutlet.Create(Id, oid, seq++));
+        SetUpdated(actorId);
+    }
+
     public void SoftDelete(Guid? actorId = null)
     {
         if (IsDeleted) return;

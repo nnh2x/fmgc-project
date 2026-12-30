@@ -61,15 +61,35 @@ public sealed class TmsController(ITmsService svc) : ControllerBase
     public async Task<ActionResult<ApiResponse<BudgetDto>>> CreateBudget([FromBody] CreateBudgetRequest req, CancellationToken ct)
         => Ok(ApiResponse<BudgetDto>.Ok(await svc.CreateBudgetAsync(req, ct)));
 
+    [HttpPost("budgets/{id:guid}/commit")]
+    [RequirePermission("TRADE.BUDGET.MANAGE", "TRADE.BUDGET.APPROVE")]
+    public async Task<ActionResult<ApiResponse<BudgetDto>>> CommitBudget(Guid id, [FromBody] BudgetAmountRequest req, CancellationToken ct)
+        => Ok(ApiResponse<BudgetDto>.Ok(await svc.CommitBudgetAsync(id, req, ct)));
+
+    [HttpPost("budgets/{id:guid}/actual")]
+    [RequirePermission("TRADE.BUDGET.MANAGE")]
+    public async Task<ActionResult<ApiResponse<BudgetDto>>> PostBudgetActual(Guid id, [FromBody] BudgetAmountRequest req, CancellationToken ct)
+        => Ok(ApiResponse<BudgetDto>.Ok(await svc.PostBudgetActualAsync(id, req, ct)));
+
     [HttpGet("posm")]
     [RequirePermission("TRADE.POSM.VIEW", "TRADE.POSM.MANAGE")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<PosmDto>>>> ListPosm(CancellationToken ct)
-        => Ok(ApiResponse<IReadOnlyList<PosmDto>>.Ok(await svc.ListPosmAsync(ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<PosmDto>>>> ListPosm([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<PosmDto>>.Ok(await svc.ListPosmPagedAsync(page, pageSize, ct)));
 
     [HttpPost("posm")]
     [RequirePermission("TRADE.POSM.MANAGE")]
     public async Task<ActionResult<ApiResponse<PosmDto>>> CreatePosm([FromBody] CreatePosmRequest req, CancellationToken ct)
         => Ok(ApiResponse<PosmDto>.Ok(await svc.CreatePosmAsync(req, ct)));
+
+    [HttpPost("posm/{id:guid}/adjust")]
+    [RequirePermission("TRADE.POSM.MANAGE")]
+    public async Task<ActionResult<ApiResponse<PosmDto>>> AdjustPosm(Guid id, [FromBody] AdjustPosmRequest req, CancellationToken ct)
+        => Ok(ApiResponse<PosmDto>.Ok(await svc.AdjustPosmAsync(id, req, ct)));
+
+    [HttpGet("claims")]
+    [RequirePermission("TRADE.CLAIM.CREATE", "TRADE.CLAIM.APPROVE", "TRADE.CAMPAIGN.VIEW")]
+    public async Task<ActionResult<ApiResponse<PagedResult<ClaimDto>>>> ListClaims([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<ClaimDto>>.Ok(await svc.ListClaimsAsync(page, pageSize, ct)));
 
     [HttpPost("claims")]
     [RequirePermission("TRADE.CLAIM.CREATE")]
@@ -85,6 +105,11 @@ public sealed class TmsController(ITmsService svc) : ControllerBase
     [RequirePermission("TRADE.CLAIM.APPROVE")]
     public async Task<ActionResult<ApiResponse<ClaimDto>>> ApproveClaim(Guid id, CancellationToken ct)
         => Ok(ApiResponse<ClaimDto>.Ok(await svc.ApproveClaimAsync(id, ct)));
+
+    [HttpGet("executions")]
+    [RequirePermission("TRADE.EXECUTION.VIEW", "TRADE.EXECUTION.SUBMIT")]
+    public async Task<ActionResult<ApiResponse<PagedResult<ExecutionDto>>>> ListExec([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<ExecutionDto>>.Ok(await svc.ListExecutionsAsync(page, pageSize, ct)));
 
     [HttpPost("executions")]
     [RequirePermission("TRADE.EXECUTION.VIEW", "TRADE.EXECUTION.SUBMIT")]

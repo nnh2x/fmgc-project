@@ -83,9 +83,17 @@ public sealed class SalesRouteService(
         var tenantId = guard.RequireTenantId();
         var route = await LoadScoped(id, ct);
         route.Update(request.Name, request.RegionCode, request.AssignedSalesRepUserId, currentUser.UserId);
-
-        // replace outlets by re-adding via new collection is complex with private list;
-        // for v1 only update metadata; outlet reassignment via recreate if needed
+        if (request.OutletIds is not null)
+        {
+            foreach (var outletId in request.OutletIds)
+            {
+                var outlet = await outletRepo.GetByIdAsync(tenantId, outletId, ct)
+                    ?? throw new NotFoundException("Outlet", outletId);
+                if (outlet.DistributorId != route.DistributorId)
+                    throw new DomainException("invalid_outlet", "Outlet not under distributor.");
+            }
+            route.ReplaceOutlets(request.OutletIds, currentUser.UserId);
+        }
         await uow.SaveChangesAsync(ct);
         await audit.WriteAsync("route.update", "SalesRoute", route.Id.ToString(), new { route.Name }, ct);
         return Map(route);

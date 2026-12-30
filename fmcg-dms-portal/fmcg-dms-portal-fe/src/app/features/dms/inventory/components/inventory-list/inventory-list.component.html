@@ -1,61 +1,25 @@
 <app-page-container>
-  <app-page-header title="Tồn kho" description="DMS module" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Tồn kho' }]">
+  <app-page-header title="Tồn NPP" description="Upsert + Adjust — DMS-T-006" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Tồn' }]">
     <div actions>
-      <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo/Upsert</app-base-button>
     </div>
   </app-page-header>
-
-  <app-base-table
-    [columns]="columns()"
-    [data]="store.items()"
-    [loading]="store.loading()"
-    [autoHeight]="true"
-    settingsStorageKey="table-settings:dms-inventory"
-  />
+  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" settingsStorageKey="table-settings:dms-inventory" />
 </app-page-container>
-
-<app-base-drawer
-  [open]="drawerOpen()"
-  (openChange)="drawerOpen.set($event)"
-  title="Tạo Tồn kho"
-  [width]="480"
-  [showFooter]="true"
->
+<ng-template #actionTpl let-row>
+  <app-base-button size="small" (click)="adjust(row)">Adjust</app-base-button>
+</ng-template>
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Upsert tồn" [width]="480" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
-    <nz-form-item>
-      <nz-form-label nzRequired>Distributor Id</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="distributorId" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label nzRequired>SKU</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="sku" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label nzRequired>Tên SP</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="productName" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label nzRequired>Số lượng</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="onHandQty" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label>ĐVT</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="uom" />
-      </nz-form-control>
-    </nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>Distributor Id</nz-form-label><nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>SKU</nz-form-label><nz-form-control><input nz-input formControlName="sku" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>Product</nz-form-label><nz-form-control><input nz-input formControlName="productName" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>On hand</nz-form-label><nz-form-control><nz-input-number formControlName="onHandQty" style="width:100%" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label>UOM</nz-form-label><nz-form-control><input nz-input formControlName="uom" /></nz-form-control></nz-form-item>
   </form>
-<div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
-

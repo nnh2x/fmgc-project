@@ -1,67 +1,27 @@
 <app-page-container>
-  <app-page-header title="Điểm bán (Outlet)" description="DMS module" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Điểm bán (Outlet)' }]">
+  <app-page-header title="Điểm bán" description="Outlet master create/edit — DMS-T-004" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Outlet' }]">
     <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
     </div>
   </app-page-header>
-
-  <app-base-table
-    [columns]="columns()"
-    [data]="store.items()"
-    [loading]="store.loading()"
-    [autoHeight]="true"
-    settingsStorageKey="table-settings:dms-outlets"
-  />
+  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" settingsStorageKey="table-settings:dms-outlets" />
 </app-page-container>
-
-<app-base-drawer
-  [open]="drawerOpen()"
-  (openChange)="drawerOpen.set($event)"
-  title="Tạo Điểm bán (Outlet)"
-  [width]="480"
-  [showFooter]="true"
->
+<ng-template #actionTpl let-row>
+  <app-base-button size="small" (click)="openEdit(row)">Sửa</app-base-button>
+</ng-template>
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" [title]="editingId() ? 'Sửa outlet' : 'Tạo outlet'" [width]="480" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
-    <nz-form-item>
-      <nz-form-label nzRequired>Distributor Id</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="distributorId" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label nzRequired>Mã</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="code" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label nzRequired>Tên</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="name" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label>Vùng</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="regionCode" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label>SĐT</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="phone" />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label>Địa chỉ</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="address" />
-      </nz-form-control>
-    </nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>Distributor Id</nz-form-label><nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>Code</nz-form-label><nz-form-control><input nz-input formControlName="code" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label nzRequired>Name</nz-form-label><nz-form-control><input nz-input formControlName="name" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label>Region</nz-form-label><nz-form-control><input nz-input formControlName="regionCode" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label>Area</nz-form-label><nz-form-control><input nz-input formControlName="areaCode" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label>Phone</nz-form-label><nz-form-control><input nz-input formControlName="phone" /></nz-form-control></nz-form-item>
+    <nz-form-item><nz-form-label>Address</nz-form-label><nz-form-control><input nz-input formControlName="address" /></nz-form-control></nz-form-item>
   </form>
-<div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
-

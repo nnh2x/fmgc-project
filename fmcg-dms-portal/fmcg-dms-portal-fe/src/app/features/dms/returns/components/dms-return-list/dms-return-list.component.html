@@ -1,0 +1,56 @@
+<app-page-container>
+  <app-page-header title="Trả hàng DMS" description="DMS-T-010" [breadcrumbs]="[{ label: 'Trả hàng DMS' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:dms-return"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Draft') {
+      <app-base-button size="small" (click)="store.submit(row.id)">Submit</app-base-button>
+    }
+    @if (row.status === 'Submitted') {
+      <app-base-button size="small" (click)="store.approve(row.id)">Duyệt</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Trả hàng DMS" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Distributor Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Return #</nz-form-label>
+      <nz-form-control><input nz-input formControlName="returnNumber" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Reason</nz-form-label>
+      <nz-form-control><input nz-input formControlName="reason" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>SKU</nz-form-label>
+      <nz-form-control><input nz-input formControlName="sku" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Qty</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="quantity" style="width:100%" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Notes</nz-form-label>
+      <nz-form-control><input nz-input formControlName="notes" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

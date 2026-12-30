@@ -1,11 +1,8 @@
 <app-page-container>
   <app-page-header
     title="Khuyến mãi"
-    description="Cơ chế khuyến mãi Trade Marketing"
-    [breadcrumbs]="[
-      { label: 'Trade Marketing', link: '/tms/promotions' },
-      { label: 'Khuyến mãi' }
-    ]"
+    description="Tạo + Activate — TM-T-003"
+    [breadcrumbs]="[{ label: 'Trade Marketing' }, { label: 'Khuyến mãi' }]"
   >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
@@ -18,46 +15,38 @@
     [data]="store.items()"
     [loading]="store.loading()"
     [autoHeight]="true"
-    [columnSettings]="true"
-    [resizable]="true"
     settingsStorageKey="table-settings:tms-promotions"
   />
 </app-page-container>
 
-<app-base-drawer
-  [open]="drawerOpen()"
-  (openChange)="drawerOpen.set($event)"
-  title="Tạo khuyến mãi"
-  [width]="480"
-  [showFooter]="true"
->
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;justify-content:center">
+    @if (row.status === 'Draft') {
+      <app-base-button size="small" type="primary" (click)="store.activate(row.id)">Activate</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo khuyến mãi" [width]="480" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
-      <nz-form-item>
-        <nz-form-label nzRequired>Code</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="code" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Name</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="name" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Mechanism</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="mechanism" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label>Value</nz-form-label>
-        <nz-form-control>
-          <nz-input-number formControlName="value" style="width: 100%" [nzMin]="0" />
-        </nz-form-control>
-      </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Code</nz-form-label>
+      <nz-form-control><input nz-input formControlName="code" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Name</nz-form-label>
+      <nz-form-control><input nz-input formControlName="name" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Mechanism</nz-form-label>
+      <nz-form-control><input nz-input formControlName="mechanism" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Value</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="value" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
   </form>
-  <div footer class="drawer-footer" style="display: flex; gap: 8px; justify-content: flex-end">
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>

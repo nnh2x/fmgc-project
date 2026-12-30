@@ -21,6 +21,11 @@ public sealed class WmsController(IWmsService svc) : ControllerBase
     public async Task<ActionResult<ApiResponse<WarehouseDto>>> CreateWh([FromBody] CreateWarehouseRequest req, CancellationToken ct)
         => Ok(ApiResponse<WarehouseDto>.Ok(await svc.CreateWarehouseAsync(req, ct)));
 
+    [HttpGet("locations")]
+    [RequirePermission("WAREHOUSE.LOCATION.MANAGE", "WAREHOUSE.WAREHOUSE.VIEW", "WAREHOUSE.INVENTORY.VIEW")]
+    public async Task<ActionResult<ApiResponse<PagedResult<LocationDto>>>> ListLoc([FromQuery] Guid? warehouseId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<LocationDto>>.Ok(await svc.ListLocationsAsync(warehouseId, page, pageSize, ct)));
+
     [HttpPost("locations")]
     [RequirePermission("WAREHOUSE.LOCATION.MANAGE")]
     public async Task<ActionResult<ApiResponse<LocationDto>>> CreateLoc([FromBody] CreateLocationRequest req, CancellationToken ct)
@@ -36,6 +41,11 @@ public sealed class WmsController(IWmsService svc) : ControllerBase
     public async Task<ActionResult<ApiResponse<StockDto>>> UpsertStock([FromBody] UpsertStockRequest req, CancellationToken ct)
         => Ok(ApiResponse<StockDto>.Ok(await svc.UpsertStockAsync(req, ct)));
 
+    [HttpGet("goods-receipts")]
+    [RequirePermission("WAREHOUSE.GOODS_RECEIPT.CREATE", "WAREHOUSE.GOODS_RECEIPT.CONFIRM", "WAREHOUSE.INVENTORY.VIEW")]
+    public async Task<ActionResult<ApiResponse<PagedResult<ReceiptDto>>>> ListReceipts([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<ReceiptDto>>.Ok(await svc.ListReceiptsAsync(page, pageSize, ct)));
+
     [HttpPost("goods-receipts")]
     [RequirePermission("WAREHOUSE.GOODS_RECEIPT.CREATE")]
     public async Task<ActionResult<ApiResponse<ReceiptDto>>> CreateReceipt([FromBody] CreateReceiptRequest req, CancellationToken ct)
@@ -45,6 +55,11 @@ public sealed class WmsController(IWmsService svc) : ControllerBase
     [RequirePermission("WAREHOUSE.GOODS_RECEIPT.CONFIRM")]
     public async Task<ActionResult<ApiResponse<ReceiptDto>>> ConfirmReceipt(Guid id, CancellationToken ct)
         => Ok(ApiResponse<ReceiptDto>.Ok(await svc.ConfirmReceiptAsync(id, ct)));
+
+    [HttpGet("transfers")]
+    [RequirePermission("WAREHOUSE.TRANSFER.CREATE", "WAREHOUSE.TRANSFER.APPROVE", "WAREHOUSE.INVENTORY.VIEW")]
+    public async Task<ActionResult<ApiResponse<PagedResult<TransferDto>>>> ListTransfers([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<TransferDto>>.Ok(await svc.ListTransfersAsync(page, pageSize, ct)));
 
     [HttpPost("transfers")]
     [RequirePermission("WAREHOUSE.TRANSFER.CREATE")]

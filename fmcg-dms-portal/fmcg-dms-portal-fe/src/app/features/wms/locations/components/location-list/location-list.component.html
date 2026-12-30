@@ -1,0 +1,38 @@
+<app-page-container>
+  <app-page-header title="Vị trí kho" description="WMS-T-003 Location master" [breadcrumbs]="[{ label: 'Vị trí kho' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:location"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Vị trí kho" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Warehouse Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="warehouseId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Code</nz-form-label>
+      <nz-form-control><input nz-input formControlName="code" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Type STORAGE/RECEIVING/PICKING</nz-form-label>
+      <nz-form-control><input nz-input formControlName="type" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

@@ -1,0 +1,68 @@
+<app-page-container>
+  <app-page-header
+    title="Nhập kho (GR)"
+    description="Goods Receipt — WMS-T-001"
+    [breadcrumbs]="[{ label: 'Nhập kho (GR)' }]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    settingsStorageKey="table-settings:goods-receipt"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Draft') {
+      <app-base-button size="small" (click)="store.confirm(row.id)">Confirm nhập</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo Nhập kho (GR)"
+  [width]="480"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Warehouse Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="warehouseId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Document No</nz-form-label>
+      <nz-form-control><input nz-input formControlName="documentNo" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>SKU</nz-form-label>
+      <nz-form-control><input nz-input formControlName="sku" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Qty</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="quantity" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Lot</nz-form-label>
+      <nz-form-control><input nz-input formControlName="lot" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Product</nz-form-label>
+      <nz-form-control><input nz-input formControlName="productName" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

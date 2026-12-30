@@ -1,0 +1,50 @@
+<app-page-container>
+  <app-page-header title="Data Scope" description="IAM-T-002 — gán scope theo user" [breadcrumbs]="[{ label: 'Hệ thống' }, { label: 'Scope' }]">
+    <div actions>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Gán scope</app-base-button>
+    </div>
+  </app-page-header>
+
+  <form [formGroup]="lookupForm" style="display:flex;gap:8px;margin-bottom:12px;max-width:640px">
+    <input nz-input formControlName="userId" placeholder="User Id" style="flex:1" />
+    <app-base-button type="default" (click)="lookup()">Load scopes</app-base-button>
+  </form>
+
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:scopes"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;justify-content:center">
+    @if (row.isActive !== false) {
+      <app-base-button size="small" danger (click)="store.deactivate(row.id)">Deactivate</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Assign scope" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>User Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="userId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Scope type (enum int)</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="scopeType" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Scope key (region code…)</nz-form-label>
+      <nz-form-control><input nz-input formControlName="scopeKey" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Scope entity Id (distributor…)</nz-form-label>
+      <nz-form-control><input nz-input formControlName="scopeEntityId" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

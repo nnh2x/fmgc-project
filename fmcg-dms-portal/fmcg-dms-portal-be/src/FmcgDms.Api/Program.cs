@@ -38,6 +38,14 @@ try
 
     var app = builder.Build();
 
+    app.Use(async (ctx, next) =>
+    {
+        if (!ctx.Request.Headers.TryGetValue("X-Correlation-Id", out var cid) || string.IsNullOrWhiteSpace(cid))
+            cid = Guid.NewGuid().ToString("N");
+        ctx.Response.Headers["X-Correlation-Id"] = cid!;
+        using (Serilog.Context.LogContext.PushProperty("CorrelationId", cid.ToString()))
+            await next();
+    });
     app.UseSerilogRequestLogging();
     app.UseMiddleware<ExceptionHandlingMiddleware>();
 

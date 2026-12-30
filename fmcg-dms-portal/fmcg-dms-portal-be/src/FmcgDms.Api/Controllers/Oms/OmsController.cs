@@ -46,6 +46,36 @@ public sealed class OmsController(IOmsService svc) : ControllerBase
     public async Task<ActionResult<ApiResponse<OrderDto>>> Cancel(Guid id, CancellationToken ct)
         => Ok(ApiResponse<OrderDto>.Ok(await svc.CancelOrderAsync(id, ct)));
 
+    [HttpPost("orders/{id:guid}/hold")]
+    [RequirePermission("OMS.ORDER.UPDATE", "OMS.ORDER.APPROVE")]
+    public async Task<ActionResult<ApiResponse<OrderDto>>> Hold(Guid id, [FromBody] HoldRequest req, CancellationToken ct)
+        => Ok(ApiResponse<OrderDto>.Ok(await svc.HoldOrderAsync(id, req, ct)));
+
+    [HttpPost("orders/{id:guid}/unhold")]
+    [RequirePermission("OMS.ORDER.UPDATE", "OMS.ORDER.APPROVE")]
+    public async Task<ActionResult<ApiResponse<OrderDto>>> Unhold(Guid id, CancellationToken ct)
+        => Ok(ApiResponse<OrderDto>.Ok(await svc.UnholdOrderAsync(id, ct)));
+
+    [HttpGet("orders/{id:guid}/detail")]
+    [RequirePermission("OMS.ORDER.VIEW")]
+    public async Task<ActionResult<ApiResponse<OrderDetailDto>>> Detail(Guid id, CancellationToken ct)
+        => Ok(ApiResponse<OrderDetailDto>.Ok(await svc.GetOrderDetailAsync(id, ct)));
+
+    [HttpPost("orders/{id:guid}/apply-promo")]
+    [RequirePermission("OMS.ORDER.UPDATE", "OMS.ORDER.CREATE")]
+    public async Task<ActionResult<ApiResponse<OrderDto>>> ApplyPromo(Guid id, [FromBody] ApplyPromoRequest req, CancellationToken ct)
+        => Ok(ApiResponse<OrderDto>.Ok(await svc.ApplyPromoAsync(id, req, ct)));
+
+    [HttpPost("orders/push-from-dms")]
+    [RequirePermission("OMS.ORDER.CREATE")]
+    public async Task<ActionResult<ApiResponse<OrderDto>>> PushFromDms([FromBody] PushDmsOrderRequest req, CancellationToken ct)
+        => Ok(ApiResponse<OrderDto>.Ok(await svc.PushFromDmsAsync(req, ct)));
+
+    [HttpGet("fulfillments")]
+    [RequirePermission("OMS.FULFILLMENT.MANAGE", "OMS.FULFILLMENT.VIEW", "OMS.ORDER.VIEW", "OMS.PICKING.EXECUTE", "OMS.PACKING.EXECUTE")]
+    public async Task<ActionResult<ApiResponse<PagedResult<FulfillmentDto>>>> ListFulfillments([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<FulfillmentDto>>.Ok(await svc.ListFulfillmentsAsync(page, pageSize, ct)));
+
     [HttpPost("fulfillments")]
     [RequirePermission("OMS.FULFILLMENT.MANAGE")]
     public async Task<ActionResult<ApiResponse<FulfillmentDto>>> CreateFulfillment([FromBody] CreateFulfillmentRequest req, CancellationToken ct)
@@ -85,6 +115,11 @@ public sealed class OmsController(IOmsService svc) : ControllerBase
     [RequirePermission("OMS.DELIVERY.UPDATE_STATUS", "OMS.SHIPPING.MANAGE")]
     public async Task<ActionResult<ApiResponse<ShipmentDto>>> UpdateShipment(Guid id, [FromBody] UpdateShipmentStatusRequest req, CancellationToken ct)
         => Ok(ApiResponse<ShipmentDto>.Ok(await svc.UpdateShipmentAsync(id, req, ct)));
+
+    [HttpGet("returns")]
+    [RequirePermission("OMS.RETURN.CREATE", "OMS.RETURN.APPROVE", "OMS.ORDER.VIEW", "OMS.REFUND.APPROVE")]
+    public async Task<ActionResult<ApiResponse<PagedResult<ReturnDto>>>> ListReturns([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<ReturnDto>>.Ok(await svc.ListReturnsAsync(page, pageSize, ct)));
 
     [HttpPost("returns")]
     [RequirePermission("OMS.RETURN.CREATE")]

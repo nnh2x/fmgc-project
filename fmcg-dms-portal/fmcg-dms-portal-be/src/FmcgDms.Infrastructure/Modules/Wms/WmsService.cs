@@ -31,6 +31,23 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         return items.Select(w => new WarehouseDto(w.Id, w.Code, w.Name, w.Address)).ToList();
     }
 
+
+    public async Task<PagedResult<LocationDto>> ListLocationsAsync(Guid? warehouseId, int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("WAREHOUSE.LOCATION.MANAGE", "WAREHOUSE.WAREHOUSE.VIEW", "WAREHOUSE.INVENTORY.VIEW");
+        var tid = guard.RequireTenantId();
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.TwsLocations.AsNoTracking().Where(x => x.TenantId == tid);
+        if (warehouseId.HasValue) q = q.Where(x => x.WarehouseId == warehouseId);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderBy(x => x.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<LocationDto>
+        {
+            Items = items.Select(l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Type)).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total
+        };
+    }
+
     public async Task<LocationDto> CreateLocationAsync(CreateLocationRequest r, CancellationToken ct = default)
     {
         guard.RequirePermission("WAREHOUSE.LOCATION.MANAGE");
@@ -80,6 +97,37 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         };
     }
 
+
+    public async Task<PagedResult<ReceiptDto>> ListReceiptsAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("WAREHOUSE.GOODS_RECEIPT.CREATE", "WAREHOUSE.GOODS_RECEIPT.CONFIRM", "WAREHOUSE.INVENTORY.VIEW");
+        var tid = guard.RequireTenantId();
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.TwsGoodsReceipts.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<ReceiptDto>
+        {
+            Items = items.Select(g => new ReceiptDto(g.Id, g.WarehouseId, g.DocumentNo, g.Sku, g.Quantity, g.Status.ToString())).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total
+        };
+    }
+
+    public async Task<PagedResult<TransferDto>> ListTransfersAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("WAREHOUSE.TRANSFER.CREATE", "WAREHOUSE.TRANSFER.APPROVE", "WAREHOUSE.INVENTORY.VIEW");
+        var tid = guard.RequireTenantId();
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.TwsTransfers.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<TransferDto>
+        {
+            Items = items.Select(x => new TransferDto(x.Id, x.FromWarehouseId, x.ToWarehouseId, x.DocumentNo, x.Sku, x.Quantity, x.Status.ToString())).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total
+        };
+    }
+
     public async Task<ReceiptDto> CreateReceiptAsync(CreateReceiptRequest r, CancellationToken ct = default)
     {
         guard.RequirePermission("WAREHOUSE.GOODS_RECEIPT.CREATE");
@@ -108,6 +156,7 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
             stock.Adjust(g.Quantity, guard.RequireUserId());
         }
 
+        db.StockMovements.Add(StockMovement.Create(tid, g.WarehouseId, g.Sku, "GR", g.Quantity, g.DocumentNo, "goods_receipt_confirm", user.UserId));
         await db.SaveChangesAsync(ct);
         return new ReceiptDto(g.Id, g.WarehouseId, g.DocumentNo, g.Sku, g.Quantity, g.Status.ToString());
     }
@@ -142,6 +191,8 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
             to.Adjust(t.Quantity, guard.RequireUserId());
         }
 
+        db.StockMovements.Add(StockMovement.Create(tid, t.FromWarehouseId, t.Sku, "TRANSFER_OUT", -t.Quantity, t.DocumentNo, null, user.UserId));
+        db.StockMovements.Add(StockMovement.Create(tid, t.ToWarehouseId, t.Sku, "TRANSFER_IN", t.Quantity, t.DocumentNo, null, user.UserId));
         await db.SaveChangesAsync(ct);
         return new TransferDto(t.Id, t.FromWarehouseId, t.ToWarehouseId, t.DocumentNo, t.Sku, t.Quantity, t.Status.ToString());
     }

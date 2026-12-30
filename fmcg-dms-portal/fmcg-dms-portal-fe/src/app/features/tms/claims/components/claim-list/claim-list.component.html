@@ -1,0 +1,67 @@
+<app-page-container>
+  <app-page-header
+    title="Claim chi phí"
+    description="Trade claim & budget — TM-T-002"
+    [breadcrumbs]="[{ label: 'Claim chi phí' }]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    settingsStorageKey="table-settings:claim"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Draft') {
+      <app-base-button size="small" (click)="store.submit(row.id)">Submit</app-base-button>
+    }
+    @if (row.status === 'Submitted' || row.status === 'UnderReview') {
+      <app-base-button size="small" (click)="store.approve(row.id)">Duyệt</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo Claim chi phí"
+  [width]="480"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Claim #</nz-form-label>
+      <nz-form-control><input nz-input formControlName="claimNumber" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Cost type</nz-form-label>
+      <nz-form-control><input nz-input formControlName="costType" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Amount</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="amount" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Campaign Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="campaignId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Notes</nz-form-label>
+      <nz-form-control><input nz-input formControlName="notes" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

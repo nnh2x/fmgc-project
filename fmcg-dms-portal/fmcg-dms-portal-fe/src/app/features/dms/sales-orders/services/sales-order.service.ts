@@ -22,10 +22,26 @@ export class SalesOrderService {
   create(body: CreateSalesOrderRequest): Observable<SalesOrder> {
     const payload = {
       ...body,
-      lines: body['lines'] ?? [
+      lines: (body as any)['lines'] ?? [
         { sku: 'SKU-DEMO', productName: 'Demo product', quantity: 1, unitPrice: 10000 },
       ],
     };
     return this.http.post<ApiResponse<SalesOrder>>(this.base, payload).pipe(map((r) => r.data!));
+  }
+
+  submit(id: string): Observable<SalesOrder> {
+    return this.http.post<ApiResponse<SalesOrder>>(`${this.base}/${id}/submit`, {}).pipe(map((r) => r.data!));
+  }
+
+  approve(id: string): Observable<SalesOrder> {
+    return this.http.post<ApiResponse<SalesOrder>>(`${this.base}/${id}/approve`, {}).pipe(map((r) => r.data!));
+  }
+
+  cancel(id: string): Observable<SalesOrder> {
+    return this.http.post<ApiResponse<SalesOrder>>(`${this.base}/${id}/cancel`, {}).pipe(map((r) => r.data!));
+  }
+
+  pushToOms(id: string): Observable<unknown> {
+    return this.http.post(`${this.base}/${id}/push-to-oms`, {});
   }
 }

@@ -22,4 +22,8 @@ export class InventoryItemService {
   create(body: CreateInventoryItemRequest): Observable<InventoryItem> {
     return this.http.post<ApiResponse<InventoryItem>>(this.base, body).pipe(map((r) => r.data!));
   }
+
+  adjust(id: string, delta: number): Observable<InventoryItem> {
+    return this.http.post<ApiResponse<InventoryItem>>(`${this.base}/${id}/adjust`, { delta }).pipe(map((r) => r.data!));
+  }
 }

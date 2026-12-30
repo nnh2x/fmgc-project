@@ -1,15 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  AfterViewInit, ChangeDetectionStrategy, Component, OnInit,
+  TemplateRef, inject, signal, viewChild,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import {
-  BaseButtonComponent,
-  BaseDrawerComponent,
-  BaseTableColumn,
-  BaseTableComponent,
-  PageContainerComponent,
-  PageHeaderComponent,
+  BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
+  PageContainerComponent, PageHeaderComponent,
 } from '@shared/components';
 import { CampaignStore } from '../../store/campaign.store';
 import { Campaign } from '../../models/campaign.model';
@@ -19,55 +18,52 @@ import { Campaign } from '../../models/campaign.model';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
-    NzFormModule,
-    NzInputModule,
-    NzInputNumberModule,
-    BaseTableComponent,
-    BaseButtonComponent,
-    BaseDrawerComponent,
-    PageContainerComponent,
-    PageHeaderComponent,
+    ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule,
+    BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
+    PageContainerComponent, PageHeaderComponent,
   ],
   templateUrl: './campaign-list.component.html',
 })
-export class CampaignListComponent implements OnInit {
+export class CampaignListComponent implements OnInit, AfterViewInit {
   readonly store = inject(CampaignStore);
   private readonly fb = inject(FormBuilder);
-
   readonly drawerOpen = signal(false);
+  private readonly actionTpl = viewChild.required<TemplateRef<{ row: Campaign }>>('actionTpl');
 
-  readonly columns = signal<BaseTableColumn<Campaign>[]>([
-    { key: 'code', title: 'Code', dataIndex: 'code', width: 120 },
-    { key: 'name', title: 'Name', dataIndex: 'name' },
-    { key: 'brand', title: 'Brand', dataIndex: 'brand', width: 120 },
-    { key: 'status', title: 'Status', dataIndex: 'status', width: 120 },
-    { key: 'budget', title: 'Budget', dataIndex: 'budget', width: 120 },
-    { key: 'spent', title: 'Spent', dataIndex: 'spent', width: 120 }
-  ]);
+  readonly columns = signal<BaseTableColumn<Campaign>[]>([]);
 
   readonly form = this.fb.nonNullable.group({
-    code: ['', [Validators.required]],
-    name: ['', [Validators.required]],
+    code: ['', Validators.required],
+    name: ['', Validators.required],
     brand: [''],
-    budget: [10000000, [Validators.required]],
-    objective: ['']
+    budget: [10000000, Validators.required],
+    objective: [''],
   });
 
-  ngOnInit(): void {
-    this.store.load();
+  ngOnInit(): void { this.store.load(); }
+
+  ngAfterViewInit(): void {
+    this.columns.set([
+      { key: 'code', title: 'Mã', dataIndex: 'code', width: 120 },
+      { key: 'name', title: 'Tên chiến dịch', dataIndex: 'name' },
+      { key: 'brand', title: 'Brand', dataIndex: 'brand', width: 120 },
+      { key: 'status', title: 'Trạng thái', dataIndex: 'status', width: 130 },
+      { key: 'budget', title: 'Budget', dataIndex: 'budget', width: 120 },
+      { key: 'spent', title: 'Spent', dataIndex: 'spent', width: 120 },
+      {
+        key: 'actions', title: 'Thao tác', width: 280, align: 'center', hideable: false, fixed: 'right',
+        cellTemplate: this.actionTpl() as never,
+      },
+    ]);
   }
 
   openCreate(): void {
-    this.form.reset();
+    this.form.reset({ code: '', name: '', brand: '', budget: 10000000, objective: '' });
     this.drawerOpen.set(true);
   }
 
   submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
     this.store.create({
       code: v.code,

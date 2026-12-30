@@ -14,12 +14,14 @@ export class PromotionService {
     const params = new HttpParams()
       .set('page', String(query.page ?? 1))
       .set('pageSize', String(query.pageSize ?? 20));
-    return this.http
-      .get<ApiResponse<PagedResult<Promotion>>>(this.base, { params })
-      .pipe(map((r) => r.data!));
+    return this.http.get<ApiResponse<PagedResult<Promotion>>>(this.base, { params }).pipe(map((r) => r.data!));
   }
 
   create(body: CreatePromotionRequest): Observable<Promotion> {
     return this.http.post<ApiResponse<Promotion>>(this.base, body).pipe(map((r) => r.data!));
+  }
+
+  activate(id: string): Observable<Promotion> {
+    return this.http.post<ApiResponse<Promotion>>(`${this.base}/${id}/activate`, {}).pipe(map((r) => r.data!));
   }
 }

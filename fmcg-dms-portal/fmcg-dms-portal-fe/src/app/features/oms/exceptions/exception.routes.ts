@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { OrderExceptionListComponent } from './components/exception-list/exception-list.component';
+import { ExceptionListComponent } from './components/exception-list/exception-list.component';
 
 export const EXCEPTION_ROUTES: Routes = [
-  { path: '', component: OrderExceptionListComponent },
+  { path: '', component: ExceptionListComponent },
 ];

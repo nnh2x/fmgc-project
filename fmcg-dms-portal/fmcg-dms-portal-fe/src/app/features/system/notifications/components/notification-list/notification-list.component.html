@@ -1,0 +1,27 @@
+<app-page-container>
+  <app-page-header title="Thông báo" [breadcrumbs]="[{ label: 'Thông báo' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" />
+</app-page-container>
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    <app-base-button size="small" (click)="store.markRead(row.id)">Đã đọc</app-base-button>
+  </div>
+</ng-template>
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Thông báo" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+<nz-form-item><nz-form-label nzRequired>User Id</nz-form-label><nz-form-control><input nz-input formControlName="userId" /></nz-form-control></nz-form-item>
+<nz-form-item><nz-form-label nzRequired>Type</nz-form-label><nz-form-control><input nz-input formControlName="type" /></nz-form-control></nz-form-item>
+<nz-form-item><nz-form-label nzRequired>Title</nz-form-label><nz-form-control><input nz-input formControlName="title" /></nz-form-control></nz-form-item>
+<nz-form-item><nz-form-label>Body</nz-form-label><nz-form-control><input nz-input formControlName="body" /></nz-form-control></nz-form-item>
+<nz-form-item><nz-form-label>Link</nz-form-label><nz-form-control><input nz-input formControlName="link" /></nz-form-control></nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

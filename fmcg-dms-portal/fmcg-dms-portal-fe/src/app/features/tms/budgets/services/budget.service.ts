@@ -14,12 +14,18 @@ export class TradeBudgetService {
     const params = new HttpParams()
       .set('page', String(query.page ?? 1))
       .set('pageSize', String(query.pageSize ?? 20));
-    return this.http
-      .get<ApiResponse<PagedResult<TradeBudget>>>(this.base, { params })
-      .pipe(map((r) => r.data!));
+    return this.http.get<ApiResponse<PagedResult<TradeBudget>>>(this.base, { params }).pipe(map((r) => r.data!));
   }
 
   create(body: CreateTradeBudgetRequest): Observable<TradeBudget> {
     return this.http.post<ApiResponse<TradeBudget>>(this.base, body).pipe(map((r) => r.data!));
+  }
+
+  commit(id: string, amount: number): Observable<TradeBudget> {
+    return this.http.post<ApiResponse<TradeBudget>>(`${this.base}/${id}/commit`, { amount }).pipe(map((r) => r.data!));
+  }
+
+  postActual(id: string, amount: number): Observable<TradeBudget> {
+    return this.http.post<ApiResponse<TradeBudget>>(`${this.base}/${id}/actual`, { amount }).pipe(map((r) => r.data!));
   }
 }

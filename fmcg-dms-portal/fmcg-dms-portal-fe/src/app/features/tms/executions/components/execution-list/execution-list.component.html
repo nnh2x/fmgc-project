@@ -1,0 +1,49 @@
+<app-page-container>
+  <app-page-header title="Retail Execution" description="TM-T-005" [breadcrumbs]="[{ label: 'Retail Execution' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:execution"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Assigned' || row.status === 'Open' || row.status === 'Draft' || row.status === 'Pending') {
+      <app-base-button size="small" (click)="doSubmit(row)">Submit result</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Retail Execution" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Title</nz-form-label>
+      <nz-form-control><input nz-input formControlName="title" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Assignee User Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="assigneeUserId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Campaign Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="campaignId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Outlet Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="outletId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Checklist JSON</nz-form-label>
+      <nz-form-control><input nz-input formControlName="checklistJson" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

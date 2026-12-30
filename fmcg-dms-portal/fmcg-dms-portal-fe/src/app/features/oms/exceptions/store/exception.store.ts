@@ -15,78 +15,63 @@ interface State {
   error: string | null;
 }
 
-const initial: State = {
-  items: [],
-  total: 0,
-  page: 1,
-  pageSize: 20,
-  loading: false,
-  error: null,
-};
-
 export const OrderExceptionStore = signalStore(
   { providedIn: 'root' },
-  withState(initial),
-  withComputed((s) => ({
-    isEmpty: computed(() => !s.loading() && s.items().length === 0),
-  })),
-  withMethods((store, api = inject(OrderExceptionService), message = inject(NzMessageService)) => ({
-    load: rxMethod<void>(
-      pipe(
-        tap(() => patchState(store, { loading: true, error: null })),
-        switchMap(() =>
-          api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
-            tap((page) =>
-              patchState(store, {
-                items: page.items,
-                total: page.totalCount,
-                loading: false,
+  withState<State>({ items: [], total: 0, page: 1, pageSize: 20, loading: false, error: null }),
+  withComputed((s) => ({ isEmpty: computed(() => !s.loading() && s.items().length === 0) })),
+  withMethods((store, api = inject(OrderExceptionService), message = inject(NzMessageService)) => {
+    const reload = () =>
+      api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
+        tap((page) => patchState(store, { items: page.items, total: page.totalCount, loading: false })),
+        catchError(() => {
+          patchState(store, { loading: false });
+          return of(null);
+        }),
+      );
+    return {
+      load: rxMethod<void>(
+        pipe(
+          tap(() => patchState(store, { loading: true })),
+          switchMap(() =>
+            api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
+              tap((page) => patchState(store, { items: page.items, total: page.totalCount, loading: false })),
+              catchError((err) => {
+                message.error(err?.error?.message ?? 'Load failed');
+                patchState(store, { loading: false });
+                return of(null);
               }),
             ),
-            catchError((err) => {
-              const msg = err?.error?.message ?? 'Load failed';
-              patchState(store, { loading: false, error: msg });
-              message.error(msg);
-              return of(null);
-            }),
           ),
         ),
       ),
-    ),
-    setPage(page: number) {
-      patchState(store, { page });
-      this.load();
-    },
-    create: rxMethod<CreateOrderExceptionRequest>(
-      pipe(
-        tap(() => patchState(store, { loading: true })),
-        switchMap((body) =>
-          api.create(body).pipe(
-            tap(() => message.success('Đã lưu')),
-            switchMap(() =>
-              api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
-                tap((page) =>
-                  patchState(store, {
-                    items: page.items,
-                    total: page.totalCount,
-                    loading: false,
-                  }),
-                ),
-                catchError((err) => {
-                  message.error(err?.error?.message ?? 'Reload failed');
-                  patchState(store, { loading: false });
-                  return of(null);
-                }),
-              ),
+      create: rxMethod<CreateOrderExceptionRequest>(
+        pipe(
+          switchMap((body) =>
+            api.create(body).pipe(
+              tap(() => message.success('Đã tạo exception')),
+              switchMap(() => reload()),
+              catchError((err) => {
+                message.error(err?.error?.message ?? 'Create failed');
+                return of(null);
+              }),
             ),
-            catchError((err) => {
-              message.error(err?.error?.message ?? 'Create failed');
-              patchState(store, { loading: false });
-              return of(null);
-            }),
           ),
         ),
       ),
-    ),
-  })),
+      resolve: rxMethod<string>(
+        pipe(
+          switchMap((id) =>
+            api.resolve(id).pipe(
+              tap(() => message.success('Đã resolve')),
+              switchMap(() => reload()),
+              catchError((err) => {
+                message.error(err?.error?.message ?? 'Resolve failed');
+                return of(null);
+              }),
+            ),
+          ),
+        ),
+      ),
+    };
+  }),
 );

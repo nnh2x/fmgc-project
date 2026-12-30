@@ -1,15 +1,12 @@
 <app-page-container>
   <app-page-header
-    title="Vận chuyển"
-    description="Vận đơn & xác nhận giao (POD)"
-    [breadcrumbs]="[
-      { label: 'OMS', link: '/oms/shipments' },
-      { label: 'Vận chuyển' }
-    ]"
+    title="Vận chuyển & POD"
+    description="Shipment lifecycle — OMS-T-003"
+    [breadcrumbs]="[{ label: 'OMS' }, { label: 'Vận chuyển' }]"
   >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
-      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo vận đơn</app-base-button>
     </div>
   </app-page-header>
 
@@ -18,47 +15,61 @@
     [data]="store.items()"
     [loading]="store.loading()"
     [autoHeight]="true"
-    [columnSettings]="true"
-    [resizable]="true"
     settingsStorageKey="table-settings:oms-shipments"
   />
 </app-page-container>
 
-<app-base-drawer
-  [open]="drawerOpen()"
-  (openChange)="drawerOpen.set($event)"
-  title="Tạo vận đơn"
-  [width]="480"
-  [showFooter]="true"
->
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Created') {
+      <app-base-button size="small" (click)="setStatus(row, 'PickedUp')">PickedUp</app-base-button>
+    }
+    @if (row.status === 'PickedUp' || row.status === 'Created') {
+      <app-base-button size="small" (click)="setStatus(row, 'InTransit')">InTransit</app-base-button>
+    }
+    @if (row.status === 'InTransit') {
+      <app-base-button size="small" (click)="setStatus(row, 'OutForDelivery')">OutForDelivery</app-base-button>
+    }
+    @if (row.status !== 'Delivered' && row.status !== 'Failed' && row.status !== 'Returned') {
+      <app-base-button size="small" type="primary" (click)="setStatus(row, 'Delivered')">Delivered+POD</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo vận đơn" [width]="480" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
-      <nz-form-item>
-        <nz-form-label nzRequired>Order Id</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="orderId" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Shipment #</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="shipmentNumber" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Carrier</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="carrier" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label>Tracking</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="trackingNumber" />
-        </nz-form-control>
-      </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Order Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="orderId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Shipment #</nz-form-label>
+      <nz-form-control><input nz-input formControlName="shipmentNumber" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Carrier</nz-form-label>
+      <nz-form-control><input nz-input formControlName="carrier" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Tracking</nz-form-label>
+      <nz-form-control><input nz-input formControlName="trackingNumber" /></nz-form-control>
+    </nz-form-item>
   </form>
-  <div footer class="drawer-footer" style="display: flex; gap: 8px; justify-content: flex-end">
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>
+
+<app-base-drawer [open]="podOpen()" (openChange)="podOpen.set($event)" title="Xác nhận Delivered + POD" [width]="400" [showFooter]="true">
+  <form [formGroup]="podForm" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>POD note</nz-form-label>
+      <nz-form-control><input nz-input formControlName="podNote" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="podOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="confirmPod()">Confirm Delivered</app-base-button>
   </div>
 </app-base-drawer>

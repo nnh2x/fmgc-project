@@ -10,6 +10,11 @@ public sealed record CreateOrderRequest(string OrderNumber, string CustomerName,
     string? IdempotencyKey, string? ShippingAddress, IReadOnlyList<CreateOrderLineRequest> Lines);
 public sealed record CreateOrderLineRequest(string Sku, string ProductName, decimal Quantity, decimal UnitPrice);
 public sealed record AllocateRequest(Guid WarehouseId);
+public sealed record HoldRequest(string Reason);
+public sealed record ApplyPromoRequest(string PromotionCode);
+public sealed record OrderHistoryDto(string Status, string? Note, Guid? ActorUserId, DateTime CreatedAtUtc);
+public sealed record OrderDetailDto(OrderDto Order, IReadOnlyList<OrderHistoryDto> History);
+public sealed record PushDmsOrderRequest(Guid DmsSalesOrderId);
 public sealed record FulfillmentDto(Guid Id, Guid OrderId, Guid WarehouseId, string FulfillmentNumber, string Status);
 public sealed record CreateFulfillmentRequest(Guid OrderId, Guid WarehouseId, string FulfillmentNumber);
 public sealed record ShipmentDto(Guid Id, Guid OrderId, string ShipmentNumber, string Carrier, string? TrackingNumber, string Status);
@@ -32,6 +37,12 @@ public interface IOmsService
     Task<OrderDto> ConfirmOrderAsync(Guid id, CancellationToken ct = default);
     Task<OrderDto> AllocateOrderAsync(Guid id, AllocateRequest request, CancellationToken ct = default);
     Task<OrderDto> CancelOrderAsync(Guid id, CancellationToken ct = default);
+    Task<OrderDto> HoldOrderAsync(Guid id, HoldRequest request, CancellationToken ct = default);
+    Task<OrderDto> UnholdOrderAsync(Guid id, CancellationToken ct = default);
+    Task<OrderDetailDto> GetOrderDetailAsync(Guid id, CancellationToken ct = default);
+    Task<OrderDto> ApplyPromoAsync(Guid id, ApplyPromoRequest request, CancellationToken ct = default);
+    Task<OrderDto> PushFromDmsAsync(PushDmsOrderRequest request, CancellationToken ct = default);
+    Task<PagedResult<FulfillmentDto>> ListFulfillmentsAsync(int page, int pageSize, CancellationToken ct = default);
     Task<FulfillmentDto> CreateFulfillmentAsync(CreateFulfillmentRequest request, CancellationToken ct = default);
     Task<FulfillmentDto> StartPickingAsync(Guid id, CancellationToken ct = default);
     Task<FulfillmentDto> CompletePickingAsync(Guid id, CancellationToken ct = default);
@@ -40,6 +51,7 @@ public interface IOmsService
     Task<ShipmentDto> CreateShipmentAsync(CreateShipmentRequest request, CancellationToken ct = default);
     Task<ShipmentDto> UpdateShipmentAsync(Guid id, UpdateShipmentStatusRequest request, CancellationToken ct = default);
     Task<PagedResult<ShipmentDto>> ListShipmentsAsync(int page, int pageSize, CancellationToken ct = default);
+    Task<PagedResult<ReturnDto>> ListReturnsAsync(int page, int pageSize, CancellationToken ct = default);
     Task<ReturnDto> CreateReturnAsync(CreateReturnRequest request, CancellationToken ct = default);
     Task<ReturnDto> ApproveReturnAsync(Guid id, CancellationToken ct = default);
     Task<ReturnDto> RefundReturnAsync(Guid id, RefundRequest request, CancellationToken ct = default);

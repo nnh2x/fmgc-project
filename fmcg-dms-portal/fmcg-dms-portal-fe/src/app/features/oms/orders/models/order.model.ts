@@ -25,7 +25,8 @@ export interface CreateOrderRequest {
   orderNumber: string;
   customerName: string;
   channel?: string | null;
-  shippingAddress?: string | null;
+  externalOrderId?: string | null;
   idempotencyKey?: string | null;
+  shippingAddress?: string | null;
   lines: CreateOrderLineRequest[];
 }

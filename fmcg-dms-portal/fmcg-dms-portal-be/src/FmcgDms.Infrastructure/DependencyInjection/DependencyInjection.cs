@@ -58,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<IOmsService, OmsService>();
         services.AddScoped<ITmsService, TmsService>();
         services.AddScoped<IWmsService, WmsService>();
+        services.AddScoped<FmcgDms.Application.Modules.Platform.IPlatformService, FmcgDms.Infrastructure.Modules.Platform.PlatformService>();
+        services.AddScoped<FmcgDms.Application.Modules.Platform.IWmsAdvancedService, FmcgDms.Infrastructure.Modules.Platform.WmsAdvancedService>();
 
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Jwt options missing.");

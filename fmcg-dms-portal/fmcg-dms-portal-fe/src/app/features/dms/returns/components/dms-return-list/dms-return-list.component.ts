@@ -1,0 +1,83 @@
+import {
+  AfterViewInit, ChangeDetectionStrategy, Component, OnInit,
+  TemplateRef, inject, signal, viewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NzFormModule } from 'ng-zorro-antd/form';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import {
+  BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
+  PageContainerComponent, PageHeaderComponent,
+} from '@shared/components';
+import { DmsReturnStore } from '../../store/dms-return.store';
+import { DmsReturn } from '../../models/dms-return.model';
+
+@Component({
+  selector: 'app-dms-return-list',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule,
+    BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
+    PageContainerComponent, PageHeaderComponent,
+  ],
+  templateUrl: './dms-return-list.component.html',
+})
+export class DmsReturnListComponent implements OnInit, AfterViewInit {
+  readonly store = inject(DmsReturnStore);
+  private readonly fb = inject(FormBuilder);
+  readonly drawerOpen = signal(false);
+  private readonly actionTpl = viewChild<TemplateRef<{ row: DmsReturn }>>('actionTpl');
+
+  readonly columns = signal<BaseTableColumn<DmsReturn>[]>([
+    { key: 'returnNumber', title: 'Return #', dataIndex: 'returnNumber', width: 140 },
+    { key: 'reason', title: 'Lý do', dataIndex: 'reason', width: 160 },
+    { key: 'sku', title: 'SKU', dataIndex: 'sku', width: 100 },
+    { key: 'quantity', title: 'Qty', dataIndex: 'quantity', width: 80 },
+    { key: 'status', title: 'Status', dataIndex: 'status', width: 100 },
+    { key: 'distributorId', title: 'NPP', dataIndex: 'distributorId', width: 200 }
+  ]);
+
+  readonly form = this.fb.nonNullable.group({
+    distributorId: ['', [Validators.required]],
+    returnNumber: ['', [Validators.required]],
+    reason: ['', [Validators.required]],
+    sku: ['SKU-001', [Validators.required]],
+    quantity: [1, [Validators.required]],
+    notes: ['']
+  });
+
+  ngOnInit(): void { this.store.load(); }
+
+  ngAfterViewInit(): void {
+    const tpl = this.actionTpl();
+    if (!tpl) return;
+    this.columns.update((cols) => [
+      ...cols.filter((c) => c.key !== 'actions'),
+      {
+        key: 'actions', title: 'Thao tác', width: 240, align: 'center',
+        hideable: false, fixed: 'right', cellTemplate: tpl as never,
+      },
+    ]);
+  }
+
+  openCreate(): void {
+    this.form.reset();
+    this.drawerOpen.set(true);
+  }
+
+  submit(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const v = this.form.getRawValue();
+    this.store.create({
+      distributorId: v.distributorId,
+      returnNumber: v.returnNumber,
+      reason: v.reason,
+      sku: v.sku,
+      quantity: Number(v.quantity),
+      notes: v.notes || null
+    } as never);
+    this.drawerOpen.set(false);
+  }
+}

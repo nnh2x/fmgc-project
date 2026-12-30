@@ -19,10 +19,13 @@ public interface IWmsService
     Task<WarehouseDto> CreateWarehouseAsync(CreateWarehouseRequest r, CancellationToken ct = default);
     Task<IReadOnlyList<WarehouseDto>> ListWarehousesAsync(CancellationToken ct = default);
     Task<LocationDto> CreateLocationAsync(CreateLocationRequest r, CancellationToken ct = default);
+    Task<PagedResult<LocationDto>> ListLocationsAsync(Guid? warehouseId, int page, int pageSize, CancellationToken ct = default);
     Task<StockDto> UpsertStockAsync(UpsertStockRequest r, CancellationToken ct = default);
     Task<PagedResult<StockDto>> ListStockAsync(Guid? warehouseId, int page, int pageSize, CancellationToken ct = default);
+    Task<PagedResult<ReceiptDto>> ListReceiptsAsync(int page, int pageSize, CancellationToken ct = default);
     Task<ReceiptDto> CreateReceiptAsync(CreateReceiptRequest r, CancellationToken ct = default);
     Task<ReceiptDto> ConfirmReceiptAsync(Guid id, CancellationToken ct = default);
+    Task<PagedResult<TransferDto>> ListTransfersAsync(int page, int pageSize, CancellationToken ct = default);
     Task<TransferDto> CreateTransferAsync(CreateTransferRequest r, CancellationToken ct = default);
     Task<TransferDto> ApproveTransferAsync(Guid id, CancellationToken ct = default);
 }

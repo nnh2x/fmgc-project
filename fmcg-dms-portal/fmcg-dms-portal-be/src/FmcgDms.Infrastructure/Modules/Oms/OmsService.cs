@@ -74,15 +74,114 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var o = await LoadOrder(id, ct, track: true);
         _ = await db.OmsWarehouses.FirstOrDefaultAsync(w => w.TenantId == tid && w.Id == request.WarehouseId, ct)
             ?? throw new NotFoundException("Warehouse", request.WarehouseId);
+
+        // X-T-002: OMS WH → WMS availability when linked
+        var link = await db.WarehouseLinks.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TenantId == tid && x.OmsWarehouseId == request.WarehouseId, ct);
+        if (link is not null)
+        {
+            foreach (var line in o.Lines)
+            {
+                var need = line.Quantity - line.AllocatedQty;
+                var stock = await db.TwsStocks.AsNoTracking()
+                    .FirstOrDefaultAsync(s => s.TenantId == tid && s.WarehouseId == link.WmsWarehouseId && s.Sku == line.Sku, ct);
+                var avail = stock?.Available ?? 0m;
+                if (avail < need)
+                    throw new DomainException("insufficient_wms_stock", $"SKU {line.Sku}: need {need}, WMS available {avail}.");
+            }
+        }
+
         db.OmsOrderStatusHistories.Add(o.Allocate(request.WarehouseId, guard.RequireUserId()));
         foreach (var line in o.Lines)
         {
-            line.Allocate(line.Quantity - line.AllocatedQty);
+            var need = line.Quantity - line.AllocatedQty;
+            line.Allocate(need);
             db.OmsReservations.Add(InventoryReservation.Create(tid, request.WarehouseId, o.Id, line.Sku, line.Quantity, TimeSpan.FromHours(24), user.UserId));
+            if (link is not null)
+            {
+                var stock = await db.TwsStocks.FirstOrDefaultAsync(s => s.TenantId == tid && s.WarehouseId == link.WmsWarehouseId && s.Sku == line.Sku, ct);
+                stock?.Reserve(need, guard.RequireUserId());
+            }
         }
         db.OmsOrderStatusHistories.Add(o.MarkProcessing(guard.RequireUserId()));
         await db.SaveChangesAsync(ct);
         return MapOrder(o);
+    }
+
+    public async Task<OrderDto> HoldOrderAsync(Guid id, HoldRequest request, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.ORDER.UPDATE", "OMS.ORDER.APPROVE");
+        var o = await LoadOrder(id, ct, track: true);
+        db.OmsOrderStatusHistories.Add(o.Hold(guard.RequireUserId(), request.Reason));
+        await db.SaveChangesAsync(ct);
+        return MapOrder(o);
+    }
+
+    public async Task<OrderDto> UnholdOrderAsync(Guid id, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.ORDER.UPDATE", "OMS.ORDER.APPROVE");
+        var o = await LoadOrder(id, ct, track: true);
+        db.OmsOrderStatusHistories.Add(o.Unhold(guard.RequireUserId()));
+        await db.SaveChangesAsync(ct);
+        return MapOrder(o);
+    }
+
+    public async Task<OrderDetailDto> GetOrderDetailAsync(Guid id, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.ORDER.VIEW");
+        var tid = guard.RequireTenantId();
+        var o = await LoadOrder(id, ct);
+        var hist = await db.OmsOrderStatusHistories.AsNoTracking()
+            .Where(h => h.OrderId == id)
+            .OrderBy(h => h.CreatedAtUtc)
+            .ToListAsync(ct);
+        return new OrderDetailDto(
+            MapOrder(o),
+            hist.Select(h => new OrderHistoryDto(h.Status.ToString(), h.Note, h.ActorUserId, h.CreatedAtUtc)).ToList());
+    }
+
+    public async Task<OrderDto> ApplyPromoAsync(Guid id, ApplyPromoRequest request, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.ORDER.UPDATE", "OMS.ORDER.CREATE");
+        var tid = guard.RequireTenantId();
+        var o = await LoadOrder(id, ct, track: true);
+        var code = request.PromotionCode.Trim().ToUpperInvariant();
+        var promo = await db.TwsPromotions.FirstOrDefaultAsync(p => p.TenantId == tid && p.Code == code, ct)
+            ?? throw new NotFoundException("Promotion", code);
+        if (promo.Status.ToString() != "Active")
+            throw new DomainException("promo_inactive", "Promotion is not active.");
+        decimal discount = 0;
+        if (promo.Mechanism.Contains("PERCENT", StringComparison.OrdinalIgnoreCase) && promo.Value is decimal pct)
+            discount = Math.Round(o.Subtotal * (pct / 100m), 2);
+        else if (promo.Value is decimal flat)
+            discount = flat;
+        o.ApplyDiscount(discount, guard.RequireUserId());
+        promo.RecordUsage(guard.RequireUserId());
+        await db.SaveChangesAsync(ct);
+        return MapOrder(o);
+    }
+
+    public async Task<OrderDto> PushFromDmsAsync(PushDmsOrderRequest request, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.ORDER.CREATE", "DMS.ORDER.APPROVE");
+        var tid = guard.RequireTenantId();
+        var dms = await db.SalesOrders.Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.TenantId == tid && x.Id == request.DmsSalesOrderId, ct)
+            ?? throw new NotFoundException("SalesOrder", request.DmsSalesOrderId);
+        var external = dms.Id.ToString();
+        var existing = await db.OmsOrders.Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.TenantId == tid && x.ExternalOrderId == external && x.Channel == "DMS", ct);
+        if (existing is not null) return MapOrder(existing);
+
+        var outlet = await db.Outlets.AsNoTracking().FirstOrDefaultAsync(x => x.Id == dms.OutletId, ct);
+        var order = Order.Create(tid, $"OMS-{dms.OrderNumber}", outlet?.Name ?? dms.OrderNumber, "DMS",
+            external, $"dms:{dms.Id}", outlet?.Address, user.UserId);
+        if (outlet is not null) order.SetCustomer(outlet.Id, outlet.Name, user.UserId);
+        foreach (var l in dms.Lines)
+            order.AddLine(l.Sku, l.ProductName, l.Quantity, l.UnitPrice, user.UserId);
+        db.OmsOrders.Add(order);
+        await db.SaveChangesAsync(ct);
+        return MapOrder(order);
     }
 
     public async Task<OrderDto> CancelOrderAsync(Guid id, CancellationToken ct = default)
@@ -94,6 +193,29 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         foreach (var r in reserves) r.Release(guard.RequireUserId());
         await db.SaveChangesAsync(ct);
         return MapOrder(o);
+    }
+
+
+    public async Task<PagedResult<FulfillmentDto>> ListFulfillmentsAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.FULFILLMENT.MANAGE", "OMS.FULFILLMENT.VIEW", "OMS.ORDER.VIEW", "OMS.PICKING.EXECUTE", "OMS.PACKING.EXECUTE");
+        var tid = guard.RequireTenantId();
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.OmsFulfillments.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<FulfillmentDto> { Items = items.Select(MapF).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+    }
+
+    public async Task<PagedResult<ReturnDto>> ListReturnsAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("OMS.RETURN.CREATE", "OMS.RETURN.APPROVE", "OMS.ORDER.VIEW", "OMS.REFUND.APPROVE");
+        var tid = guard.RequireTenantId();
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.OmsReturns.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<ReturnDto> { Items = items.Select(MapR).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<FulfillmentDto> CreateFulfillmentAsync(CreateFulfillmentRequest request, CancellationToken ct = default)
@@ -210,6 +332,23 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var r = await db.OmsReturns.FirstOrDefaultAsync(x => x.TenantId == tid && x.Id == id, ct)
             ?? throw new NotFoundException("Return", id);
         r.Approve(guard.RequireUserId());
+
+        // X-T-003: restock into first active WMS site as GR draft (or linked WH from order)
+        var order = await db.OmsOrders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == r.OrderId, ct);
+        Guid? wmsWh = null;
+        if (order?.WarehouseId is Guid omsWh)
+        {
+            var link = await db.WarehouseLinks.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.TenantId == tid && x.OmsWarehouseId == omsWh, ct);
+            wmsWh = link?.WmsWarehouseId;
+        }
+        wmsWh ??= await db.TwsWarehouses.AsNoTracking()
+            .Where(x => x.TenantId == tid && x.IsActive).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
+        if (wmsWh is Guid whId && !string.Equals(r.Reason, "non_restock", StringComparison.OrdinalIgnoreCase))
+        {
+            var gr = GoodsReceipt.Create(tid, whId, $"GR-RTN-{r.ReturnNumber}", r.Sku, r.Quantity, actorId: user.UserId);
+            db.TwsGoodsReceipts.Add(gr);
+        }
         await db.SaveChangesAsync(ct);
         return MapR(r);
     }

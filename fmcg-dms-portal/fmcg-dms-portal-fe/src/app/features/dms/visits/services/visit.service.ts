@@ -22,4 +22,23 @@ export class VisitService {
   create(body: CreateVisitRequest): Observable<Visit> {
     return this.http.post<ApiResponse<Visit>>(this.base, body).pipe(map((r) => r.data!));
   }
+
+  checkIn(id: string, latitude?: number | null, longitude?: number | null): Observable<Visit> {
+    return this.http
+      .post<ApiResponse<Visit>>(`${this.base}/${id}/check-in`, {
+        latitude: latitude ?? null,
+        longitude: longitude ?? null,
+      })
+      .pipe(map((r) => r.data!));
+  }
+
+  complete(id: string, notes?: string | null): Observable<Visit> {
+    return this.http
+      .post<ApiResponse<Visit>>(`${this.base}/${id}/complete`, { notes: notes ?? null })
+      .pipe(map((r) => r.data!));
+  }
+
+  cancel(id: string): Observable<Visit> {
+    return this.http.post<ApiResponse<Visit>>(`${this.base}/${id}/cancel`, {}).pipe(map((r) => r.data!));
+  }
 }

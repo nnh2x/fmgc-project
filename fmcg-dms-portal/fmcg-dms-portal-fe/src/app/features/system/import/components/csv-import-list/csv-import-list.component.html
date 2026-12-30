@@ -1,0 +1,20 @@
+<app-page-container>
+  <app-page-header title="CSV Import master" description="Import NPP / Outlet (UTF-8 CSV)" [breadcrumbs]="[{ label: 'Hệ thống' }, { label: 'Import' }]">
+    <div actions>
+      <app-base-button type="default" (click)="importDist()">Import NPP</app-base-button>
+      <app-base-button type="primary" (click)="importOut()">Import Outlet</app-base-button>
+    </div>
+  </app-page-header>
+  <form [formGroup]="form" nz-form nzLayout="vertical" style="margin-bottom:16px">
+    <nz-form-item>
+      <nz-form-label nzRequired>CSV</nz-form-label>
+      <nz-form-control>
+        <textarea nz-input formControlName="csv" rows="8" placeholder="NPP: code,name,regionCode — Outlet: distributorId,code,name"></textarea>
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" />
+  @if (store.last(); as last) {
+    <pre style="margin-top:12px;background:#f5f5f5;padding:12px;border-radius:8px">{{ last | json }}</pre>
+  }
+</app-page-container>

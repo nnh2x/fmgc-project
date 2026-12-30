@@ -1,0 +1,45 @@
+<app-page-container>
+  <app-page-header title="Sales Target" description="DMS-T-008" [breadcrumbs]="[{ label: 'Sales Target' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:target"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (true) {
+      <app-base-button size="small" (click)="doActual(row)">Set actual</app-base-button>
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Sales Target" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Period (2026-01)</nz-form-label>
+      <nz-form-control><input nz-input formControlName="period" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Target</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="targetValue" style="width:100%" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Metric</nz-form-label>
+      <nz-form-control><input nz-input formControlName="metric" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Distributor Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

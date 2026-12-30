@@ -5,6 +5,16 @@ import { ApiResponse, PagedResult } from '../../../../core/models/api-response.m
 import { environment } from '../../../../../environments/environment';
 import { CreateOutletRequest, Outlet } from '../models/outlet.model';
 
+export interface UpdateOutletRequest {
+  name: string;
+  phone?: string | null;
+  address?: string | null;
+  regionCode?: string | null;
+  areaCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OutletService {
   private readonly http = inject(HttpClient);
@@ -21,5 +31,9 @@ export class OutletService {
 
   create(body: CreateOutletRequest): Observable<Outlet> {
     return this.http.post<ApiResponse<Outlet>>(this.base, body).pipe(map((r) => r.data!));
+  }
+
+  update(id: string, body: UpdateOutletRequest): Observable<Outlet> {
+    return this.http.patch<ApiResponse<Outlet>>(`${this.base}/${id}`, body).pipe(map((r) => r.data!));
   }
 }

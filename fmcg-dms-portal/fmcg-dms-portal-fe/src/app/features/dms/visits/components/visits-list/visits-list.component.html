@@ -1,6 +1,11 @@
 <app-page-container>
-  <app-page-header title="Viếng thăm" description="DMS module" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Viếng thăm' }]">
+  <app-page-header
+    title="Viếng thăm"
+    description="Field day: tạo → check-in → complete (DMS-T-001)"
+    [breadcrumbs]="[{ label: 'DMS' }, { label: 'Viếng thăm' }]"
+  >
     <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
     </div>
   </app-page-header>
@@ -14,48 +19,51 @@
   />
 </app-page-container>
 
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Planned' || row.status === 0 || row.status === '0') {
+      <app-base-button size="small" type="primary" (click)="checkInGeo(row)">Check-in</app-base-button>
+    }
+    @if (row.status === 'CheckedIn' || row.status === 'Planned' || row.status === 1 || row.status === '1') {
+      <app-base-button size="small" type="primary" (click)="store.complete(row.id)">Complete</app-base-button>
+    }
+    @if (row.status !== 'Completed' && row.status !== 'Cancelled' && row.status !== 2 && row.status !== 3) {
+      <app-base-button size="small" danger (click)="store.cancel(row.id)">Hủy</app-base-button>
+    }
+  </div>
+</ng-template>
+
 <app-base-drawer
   [open]="drawerOpen()"
   (openChange)="drawerOpen.set($event)"
-  title="Tạo Viếng thăm"
+  title="Tạo viếng thăm"
   [width]="480"
   [showFooter]="true"
 >
   <form [formGroup]="form" nz-form nzLayout="vertical">
     <nz-form-item>
       <nz-form-label nzRequired>Distributor Id</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="distributorId" />
-      </nz-form-control>
+      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Outlet Id</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="outletId" />
-      </nz-form-control>
+      <nz-form-control><input nz-input formControlName="outletId" /></nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Sales Rep User Id</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="salesRepUserId" />
-      </nz-form-control>
+      <nz-form-control><input nz-input formControlName="salesRepUserId" /></nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Planned At (ISO)</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="plannedAtUtc" />
-      </nz-form-control>
+      <nz-form-control><input nz-input formControlName="plannedAtUtc" /></nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label>Ghi chú</nz-form-label>
-      <nz-form-control>
-        <input nz-input formControlName="notes" />
-      </nz-form-control>
+      <nz-form-control><input nz-input formControlName="notes" /></nz-form-control>
     </nz-form-item>
   </form>
-<div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
-

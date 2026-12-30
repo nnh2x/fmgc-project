@@ -1,11 +1,8 @@
 <app-page-container>
   <app-page-header
-    title="Đơn hàng"
-    description="Vòng đời đơn OMS: tạo → fulfill → giao"
-    [breadcrumbs]="[
-      { label: 'OMS', link: '/oms/orders' },
-      { label: 'Đơn hàng' }
-    ]"
+    title="Đơn hàng OMS"
+    description="Workbench: Create → Submit → Confirm → Allocate → Cancel (OMS-T-001)"
+    [breadcrumbs]="[{ label: 'OMS', link: '/oms/orders' }, { label: 'Đơn hàng' }]"
   >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
@@ -24,6 +21,31 @@
   />
 </app-page-container>
 
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+    @if (row.status === 'Draft') {
+      <app-base-button size="small" type="primary" (click)="store.submit(row.id)">Submit</app-base-button>
+    }
+    @if (row.status === 'Submitted') {
+      <app-base-button size="small" type="primary" (click)="store.confirm(row.id)">Confirm</app-base-button>
+    }
+    @if (row.status === 'Confirmed') {
+      <app-base-button size="small" type="primary" (click)="openAllocate(row)">Allocate</app-base-button>
+      <app-base-button size="small" (click)="hold(row)">Hold</app-base-button>
+    }
+    @if (row.status === 'OnHold') {
+      <app-base-button size="small" type="primary" (click)="store.unhold(row.id)">Unhold</app-base-button>
+    }
+    @if (row.status === 'Draft' || row.status === 'Submitted' || row.status === 'Confirmed') {
+      <app-base-button size="small" (click)="promo(row)">Promo</app-base-button>
+    }
+    <app-base-button size="small" (click)="openDetail(row)">Timeline</app-base-button>
+    @if (row.status !== 'Shipped' && row.status !== 'Delivered' && row.status !== 'Cancelled' && row.status !== 'Closed') {
+      <app-base-button size="small" danger (click)="store.cancel(row.id)">Hủy</app-base-button>
+    }
+  </div>
+</ng-template>
+
 <app-base-drawer
   [open]="drawerOpen()"
   (openChange)="drawerOpen.set($event)"
@@ -32,57 +54,88 @@
   [showFooter]="true"
 >
   <form [formGroup]="form" nz-form nzLayout="vertical">
-      <nz-form-item>
-        <nz-form-label nzRequired>Order number</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="orderNumber" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Customer</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="customerName" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label>Channel</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="channel" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label>Address</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="shippingAddress" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>SKU (line)</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="sku" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Product</nz-form-label>
-        <nz-form-control>
-          <input nz-input formControlName="productName" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Qty</nz-form-label>
-        <nz-form-control>
-          <nz-input-number formControlName="quantity" style="width: 100%" [nzMin]="0" />
-        </nz-form-control>
-      </nz-form-item>
-      <nz-form-item>
-        <nz-form-label nzRequired>Unit price</nz-form-label>
-        <nz-form-control>
-          <nz-input-number formControlName="unitPrice" style="width: 100%" [nzMin]="0" />
-        </nz-form-control>
-      </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Order number</nz-form-label>
+      <nz-form-control><input nz-input formControlName="orderNumber" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Customer</nz-form-label>
+      <nz-form-control><input nz-input formControlName="customerName" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Channel</nz-form-label>
+      <nz-form-control><input nz-input formControlName="channel" placeholder="DMS/WEB/API" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>External order id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="externalOrderId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Idempotency key</nz-form-label>
+      <nz-form-control><input nz-input formControlName="idempotencyKey" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Address</nz-form-label>
+      <nz-form-control><input nz-input formControlName="shippingAddress" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>SKU</nz-form-label>
+      <nz-form-control><input nz-input formControlName="sku" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Product</nz-form-label>
+      <nz-form-control><input nz-input formControlName="productName" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Qty</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="quantity" style="width:100%" [nzMin]="0.01" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Unit price</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="unitPrice" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
   </form>
-  <div footer class="drawer-footer" style="display: flex; gap: 8px; justify-content: flex-end">
+  <div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
+</app-base-drawer>
+
+<app-base-drawer
+  [open]="allocateOpen()"
+  (openChange)="allocateOpen.set($event)"
+  title="Allocate kho fulfill"
+  [width]="400"
+  [showFooter]="true"
+>
+  <form [formGroup]="allocateForm" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Warehouse</nz-form-label>
+      <nz-form-control>
+        <nz-select formControlName="warehouseId" style="width:100%" nzPlaceHolder="Chọn kho OMS">
+          @for (w of store.warehouses(); track w.id) {
+            <nz-option [nzValue]="w.id" [nzLabel]="w.code + ' — ' + w.name" />
+          }
+        </nz-select>
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="allocateOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="confirmAllocate()">Allocate</app-base-button>
+  </div>
+</app-base-drawer>
+
+<app-base-drawer [open]="detailOpen()" (openChange)="detailOpen.set($event)" title="Order timeline" [width]="520" [showFooter]="false">
+  @if (store.detail(); as d) {
+    <div style="margin-bottom:12px"><b>{{ d.order.orderNumber }}</b> — {{ d.order.status }} — Total {{ d.order.total }}</div>
+    <ul style="padding-left:18px">
+      @for (h of d.history; track h.createdAtUtc) {
+        <li style="margin-bottom:8px">
+          <b>{{ h.status }}</b> — {{ h.note || '—' }}
+          <div style="color:#888;font-size:12px">{{ h.createdAtUtc }}</div>
+        </li>
+      }
+    </ul>
+  }
 </app-base-drawer>

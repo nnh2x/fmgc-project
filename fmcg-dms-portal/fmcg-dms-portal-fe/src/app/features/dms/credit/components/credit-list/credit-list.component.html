@@ -1,0 +1,42 @@
+<app-page-container>
+  <app-page-header title="Hạn mức công nợ" description="DMS-T-009 — tra cứu theo NPP + upsert" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Credit' }]">
+    <div actions>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Set / Update</app-base-button>
+    </div>
+  </app-page-header>
+
+  <form [formGroup]="lookupForm" style="display:flex;gap:8px;margin-bottom:12px;max-width:640px">
+    <input nz-input formControlName="distributorId" placeholder="Distributor Id" style="flex:1" />
+    <app-base-button type="default" (click)="lookup()">Tra cứu</app-base-button>
+  </form>
+
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:dms-credit"
+  />
+</app-page-container>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Upsert credit" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Distributor Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Limit</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="limitAmount" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Outstanding</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="outstandingAmount" style="width:100%" [nzMin]="0" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Currency</nz-form-label>
+      <nz-form-control><input nz-input formControlName="currency" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

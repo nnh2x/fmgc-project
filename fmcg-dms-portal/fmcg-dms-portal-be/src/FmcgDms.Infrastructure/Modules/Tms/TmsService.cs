@@ -67,6 +67,44 @@ public sealed class TmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var items = await q.OrderByDescending(x => x.Period).Skip((page-1)*pageSize).Take(pageSize).ToListAsync(ct);
         return new PagedResult<BudgetDto>{ Items=items.Select(MapB).ToList(), Page=page, PageSize=pageSize, TotalCount=total };
     }
+
+    public async Task<BudgetDto> CommitBudgetAsync(Guid id, BudgetAmountRequest r, CancellationToken ct = default)
+    {
+        guard.RequirePermission("TRADE.BUDGET.MANAGE", "TRADE.BUDGET.APPROVE");
+        var tid = guard.RequireTenantId();
+        var b = await db.TwsBudgets.FirstOrDefaultAsync(x => x.TenantId == tid && x.Id == id, ct) ?? throw new NotFoundException("Budget", id);
+        b.Commit(r.Amount, guard.RequireUserId());
+        await db.SaveChangesAsync(ct);
+        return MapB(b);
+    }
+    public async Task<BudgetDto> PostBudgetActualAsync(Guid id, BudgetAmountRequest r, CancellationToken ct = default)
+    {
+        guard.RequirePermission("TRADE.BUDGET.MANAGE");
+        var tid = guard.RequireTenantId();
+        var b = await db.TwsBudgets.FirstOrDefaultAsync(x => x.TenantId == tid && x.Id == id, ct) ?? throw new NotFoundException("Budget", id);
+        b.PostActual(r.Amount, guard.RequireUserId());
+        await db.SaveChangesAsync(ct);
+        return MapB(b);
+    }
+    public async Task<PagedResult<PosmDto>> ListPosmPagedAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("TRADE.POSM.VIEW", "TRADE.POSM.MANAGE");
+        var tid = guard.RequireTenantId(); page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.TwsPosmItems.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderBy(x => x.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<PosmDto> { Items = items.Select(MapPosm).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+    }
+    public async Task<PosmDto> AdjustPosmAsync(Guid id, AdjustPosmRequest r, CancellationToken ct = default)
+    {
+        guard.RequirePermission("TRADE.POSM.MANAGE");
+        var tid = guard.RequireTenantId();
+        var p = await db.TwsPosmItems.FirstOrDefaultAsync(x => x.TenantId == tid && x.Id == id, ct) ?? throw new NotFoundException("POSM", id);
+        p.Adjust(r.Delta, guard.RequireUserId());
+        await db.SaveChangesAsync(ct);
+        return MapPosm(p);
+    }
+
     public async Task<BudgetDto> CreateBudgetAsync(CreateBudgetRequest r, CancellationToken ct = default)
     {
         guard.RequirePermission("TRADE.BUDGET.MANAGE");
@@ -86,6 +124,27 @@ public sealed class TmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var tid = guard.RequireTenantId();
         var items = await db.TwsPosmItems.AsNoTracking().Where(x => x.TenantId==tid).OrderBy(x => x.Code).ToListAsync(ct);
         return items.Select(MapPosm).ToList();
+    }
+
+
+    public async Task<PagedResult<ClaimDto>> ListClaimsAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("TRADE.CLAIM.CREATE", "TRADE.CLAIM.APPROVE", "TRADE.CAMPAIGN.VIEW");
+        var tid = guard.RequireTenantId(); page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.TwsClaims.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<ClaimDto> { Items = items.Select(MapCl).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+    }
+
+    public async Task<PagedResult<ExecutionDto>> ListExecutionsAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("TRADE.EXECUTION.VIEW", "TRADE.EXECUTION.SUBMIT");
+        var tid = guard.RequireTenantId(); page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.TwsExecutionTasks.AsNoTracking().Where(x => x.TenantId == tid);
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<ExecutionDto> { Items = items.Select(MapEx).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<ClaimDto> CreateClaimAsync(CreateClaimRequest r, CancellationToken ct = default)

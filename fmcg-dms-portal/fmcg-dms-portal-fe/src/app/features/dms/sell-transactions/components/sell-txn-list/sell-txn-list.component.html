@@ -1,0 +1,62 @@
+<app-page-container>
+  <app-page-header title="Sell-in / Sell-out" description="DMS commercial — DMS-T-007" [breadcrumbs]="[{ label: 'Sell-in / Sell-out' }]">
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+  <app-base-table
+    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
+    [autoHeight]="true" settingsStorageKey="table-settings:sell-txn"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
+  </div>
+</ng-template>
+
+<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Sell-in / Sell-out" [width]="480" [showFooter]="true">
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Direction SellIn/SellOut</nz-form-label>
+      <nz-form-control><input nz-input formControlName="direction" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Distributor Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Document No</nz-form-label>
+      <nz-form-control><input nz-input formControlName="documentNo" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Document Date ISO</nz-form-label>
+      <nz-form-control><input nz-input formControlName="documentDateUtc" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>SKU</nz-form-label>
+      <nz-form-control><input nz-input formControlName="sku" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Product</nz-form-label>
+      <nz-form-control><input nz-input formControlName="productName" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Qty</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="quantity" style="width:100%" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Unit price</nz-form-label>
+      <nz-form-control><nz-input-number formControlName="unitPrice" style="width:100%" /></nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Outlet Id</nz-form-label>
+      <nz-form-control><input nz-input formControlName="outletId" /></nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>
