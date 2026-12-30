@@ -20,4 +20,9 @@ See `fmcg-dms-portal/MODULES.md` for folder map.
 | TMS | `/api/v1/tms` | `/tms/*` |
 | WMS | `/api/v1/wms` | `/wms/*` |
 
-Run: `docs/run.md`
+| Doc | |
+|-----|--|
+| **BA / BRD (chi tiết)** | [`ba/00-INDEX.md`](./ba/00-INDEX.md) |
+| Technical feature catalog | [`FEATURES.md`](./FEATURES.md) |
+| Run | [`run.md`](./run.md) |
+| Modules | [`../fmcg-dms-portal/MODULES.md`](../fmcg-dms-portal/MODULES.md) |

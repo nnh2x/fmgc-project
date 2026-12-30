@@ -4,7 +4,8 @@
 |---|---|
 | **Root** | `/Users/huy.ngo/Documents/fmgc-project` |
 | **Login** | `admin@authentication.local` / `ChangeMe!12345` |
-| **Kiến trúc** | **Auth (identity) tách** + **1 Portal monolith** (DMS + OMS + TMS + WMS) |
+| **Kiến trúc** | **Auth (identity) tách** + **1 Portal monolith** (DMS + OMS + Trade + WMS) |
+| **BA / BRD** | [`ba/00-INDEX.md`](./ba/00-INDEX.md) |
 
 ---
 
