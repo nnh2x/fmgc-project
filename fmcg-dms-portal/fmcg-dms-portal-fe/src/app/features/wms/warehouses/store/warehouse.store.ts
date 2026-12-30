@@ -1,0 +1,92 @@
+import { computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { catchError, of, pipe, switchMap, tap } from 'rxjs';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { WmsWarehouseService } from '../services/warehouse.service';
+import { CreateWmsWarehouseRequest, WmsWarehouse } from '../models/warehouse.model';
+
+interface State {
+  items: WmsWarehouse[];
+  total: number;
+  page: number;
+  pageSize: number;
+  loading: boolean;
+  error: string | null;
+}
+
+const initial: State = {
+  items: [],
+  total: 0,
+  page: 1,
+  pageSize: 20,
+  loading: false,
+  error: null,
+};
+
+export const WmsWarehouseStore = signalStore(
+  { providedIn: 'root' },
+  withState(initial),
+  withComputed((s) => ({
+    isEmpty: computed(() => !s.loading() && s.items().length === 0),
+  })),
+  withMethods((store, api = inject(WmsWarehouseService), message = inject(NzMessageService)) => ({
+    load: rxMethod<void>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null })),
+        switchMap(() =>
+          api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
+            tap((page) =>
+              patchState(store, {
+                items: page.items,
+                total: page.totalCount,
+                loading: false,
+              }),
+            ),
+            catchError((err) => {
+              const msg = err?.error?.message ?? 'Load failed';
+              patchState(store, { loading: false, error: msg });
+              message.error(msg);
+              return of(null);
+            }),
+          ),
+        ),
+      ),
+    ),
+    setPage(page: number) {
+      patchState(store, { page });
+      this.load();
+    },
+    create: rxMethod<CreateWmsWarehouseRequest>(
+      pipe(
+        tap(() => patchState(store, { loading: true })),
+        switchMap((body) =>
+          api.create(body).pipe(
+            tap(() => message.success('Đã lưu')),
+            switchMap(() =>
+              api.list({ page: store.page(), pageSize: store.pageSize() }).pipe(
+                tap((page) =>
+                  patchState(store, {
+                    items: page.items,
+                    total: page.totalCount,
+                    loading: false,
+                  }),
+                ),
+                catchError((err) => {
+                  message.error(err?.error?.message ?? 'Reload failed');
+                  patchState(store, { loading: false });
+                  return of(null);
+                }),
+              ),
+            ),
+            catchError((err) => {
+              message.error(err?.error?.message ?? 'Create failed');
+              patchState(store, { loading: false });
+              return of(null);
+            }),
+          ),
+        ),
+      ),
+    ),
+  })),
+);

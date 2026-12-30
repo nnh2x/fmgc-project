@@ -1,13 +1,14 @@
+
 using FmcgDms.Application.Authorization;
-using FmcgDms.Application.Features.Access;
-using FmcgDms.Application.Features.Audit;
-using FmcgDms.Application.Features.Distributors;
-using FmcgDms.Application.Features.Inventory;
-using FmcgDms.Application.Features.Outlets;
-using FmcgDms.Application.Features.Routes;
-using FmcgDms.Application.Features.SalesOrders;
-using FmcgDms.Application.Features.Scopes;
-using FmcgDms.Application.Features.Visits;
+using FmcgDms.Application.Modules.Dms.Distributors;
+using FmcgDms.Application.Modules.Dms.Inventory;
+using FmcgDms.Application.Modules.Dms.Outlets;
+using FmcgDms.Application.Modules.Dms.Routes;
+using FmcgDms.Application.Modules.Dms.SalesOrders;
+using FmcgDms.Application.Modules.Dms.Visits;
+using FmcgDms.Application.Modules.Platform.Access;
+using FmcgDms.Application.Modules.Platform.Audit;
+using FmcgDms.Application.Modules.Platform.Scopes;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 

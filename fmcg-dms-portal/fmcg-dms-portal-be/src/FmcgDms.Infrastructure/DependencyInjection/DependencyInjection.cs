@@ -5,7 +5,14 @@ using FmcgDms.Application.Options;
 using FmcgDms.Infrastructure.Persistence;
 using FmcgDms.Infrastructure.Repositories;
 using FmcgDms.Infrastructure.Security;
-using FmcgDms.Infrastructure.Services;
+using FmcgDms.Application.Modules.Oms;
+using FmcgDms.Application.Modules.Tms;
+using FmcgDms.Application.Modules.Wms;
+using FmcgDms.Infrastructure.Modules.Dms;
+using FmcgDms.Infrastructure.Modules.Oms;
+using FmcgDms.Infrastructure.Modules.Platform;
+using FmcgDms.Infrastructure.Modules.Tms;
+using FmcgDms.Infrastructure.Modules.Wms;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -47,7 +54,10 @@ public static class DependencyInjection
         services.AddScoped<IUserDataScopeRepository, UserDataScopeRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
         services.AddScoped<IAuditService, AuditService>();
-        services.AddScoped<FmcgDms.Application.Features.Commercial.ICommercialService, CommercialService>();
+        services.AddScoped<FmcgDms.Application.Modules.Dms.Commercial.ICommercialService, CommercialService>();
+        services.AddScoped<IOmsService, OmsService>();
+        services.AddScoped<ITmsService, TmsService>();
+        services.AddScoped<IWmsService, WmsService>();
 
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Jwt options missing.");
@@ -55,10 +65,11 @@ public static class DependencyInjection
             throw new InvalidOperationException("Jwt:SigningKey is required (must match Authentication service).");
 
         var audiences = jwt.ValidAudiences is { Length: > 0 } ? jwt.ValidAudiences : [jwt.Audience];
-        var keys = new List<SecurityKey> { new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)) };
+        // Must match Authentication: SigningKey is base64-encoded key material.
+        var keys = new List<SecurityKey> { new SymmetricSecurityKey(Convert.FromBase64String(jwt.SigningKey)) };
         foreach (var prev in jwt.PreviousSigningKeys ?? [])
             if (!string.IsNullOrWhiteSpace(prev))
-                keys.Add(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(prev)));
+                keys.Add(new SymmetricSecurityKey(Convert.FromBase64String(prev)));
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>

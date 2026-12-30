@@ -298,8 +298,9 @@ export class BaseTableComponent<T extends object = Record<string, unknown>>
     return sum;
   });
 
+  /** Selection scope = current view page (better UX with front pagination). */
   readonly allChecked = computed(() => {
-    const rows = this.data();
+    const rows = this.viewData();
     if (!rows.length) return false;
     return rows.every((r) => this.checkedKeys().has(this.resolveKey(r)));
   });
@@ -307,7 +308,7 @@ export class BaseTableComponent<T extends object = Record<string, unknown>>
   readonly indeterminate = computed(() => {
     const keys = this.checkedKeys();
     if (!keys.size) return false;
-    const rows = this.data();
+    const rows = this.viewData();
     const selectedCount = rows.filter((r) => keys.has(this.resolveKey(r))).length;
     return selectedCount > 0 && selectedCount < rows.length;
   });
@@ -589,7 +590,7 @@ export class BaseTableComponent<T extends object = Record<string, unknown>>
   onCheckAll(checked: boolean): void {
     if (this.selectionMode() === 'single') return;
     const next = new Set(this.checkedKeys());
-    const rows = this.data();
+    const rows = this.viewData();
     if (checked) rows.forEach((r) => next.add(this.resolveKey(r)));
     else rows.forEach((r) => next.delete(this.resolveKey(r)));
     this.checkedKeys.set(next);

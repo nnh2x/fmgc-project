@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FmcgDms.Infrastructure.Persistence;
 
-public sealed class DmsDbContext(DbContextOptions<DmsDbContext> options) : DbContext(options)
+public sealed partial class DmsDbContext(DbContextOptions<DmsDbContext> options) : DbContext(options)
 {
     public DbSet<Distributor> Distributors => Set<Distributor>();
     public DbSet<Outlet> Outlets => Set<Outlet>();
@@ -177,6 +177,8 @@ public sealed class DmsDbContext(DbContextOptions<DmsDbContext> options) : DbCon
             b.Property(x => x.Notes).HasMaxLength(1024);
             b.HasIndex(x => new { x.TenantId, x.ReturnNumber }).IsUnique();
         });
+
+        ConfigureOmsTws(modelBuilder);
 
         modelBuilder.Entity<AuditEntry>(b =>
         {

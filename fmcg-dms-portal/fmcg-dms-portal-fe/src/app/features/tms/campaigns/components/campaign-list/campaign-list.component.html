@@ -1,0 +1,70 @@
+<app-page-container>
+  <app-page-header
+    title="Chiến dịch"
+    description="Quản lý chiến dịch Trade Marketing"
+    [breadcrumbs]="[
+      { label: 'Trade Marketing', link: '/tms/campaigns' },
+      { label: 'Chiến dịch' }
+    ]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    [resizable]="true"
+    settingsStorageKey="table-settings:tms-campaigns"
+  />
+</app-page-container>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo chiến dịch"
+  [width]="480"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+      <nz-form-item>
+        <nz-form-label nzRequired>Code</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="code" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzRequired>Name</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="name" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label>Brand</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="brand" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzRequired>Budget</nz-form-label>
+        <nz-form-control>
+          <nz-input-number formControlName="budget" style="width: 100%" [nzMin]="0" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label>Objective</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="objective" />
+        </nz-form-control>
+      </nz-form-item>
+  </form>
+  <div footer class="drawer-footer" style="display: flex; gap: 8px; justify-content: flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

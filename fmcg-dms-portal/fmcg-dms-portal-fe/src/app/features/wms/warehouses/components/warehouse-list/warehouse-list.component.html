@@ -1,0 +1,58 @@
+<app-page-container>
+  <app-page-header
+    title="Kho hàng"
+    description="Danh mục kho vật lý (WMS)"
+    [breadcrumbs]="[
+      { label: 'WMS', link: '/wms/warehouses' },
+      { label: 'Kho hàng' }
+    ]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    [resizable]="true"
+    settingsStorageKey="table-settings:wms-warehouses"
+  />
+</app-page-container>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo kho"
+  [width]="480"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+      <nz-form-item>
+        <nz-form-label nzRequired>Code</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="code" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzRequired>Name</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="name" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label>Address</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="address" />
+        </nz-form-control>
+      </nz-form-item>
+  </form>
+  <div footer class="drawer-footer" style="display: flex; gap: 8px; justify-content: flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>

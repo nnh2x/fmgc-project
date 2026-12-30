@@ -1,13 +1,19 @@
-<div class="sui-table" [class.sui-table--resizable]="resizable()" [class.sui-table--auto-height]="autoHeight()">
-  <div class="sui-table__toolbar">
+<div
+  class="sui-table"
+  [class.sui-table--resizable]="resizable()"
+  [class.sui-table--auto-height]="autoHeight()"
+  [class.sui-table--selectable]="selectable()"
+>
+  <!-- Toolbar -->
+  <div class="sui-table__toolbar" role="toolbar" aria-label="Thanh công cụ bảng">
     <div class="sui-table__toolbar-left">
       @if (tableTitle()) {
         <span class="sui-table__title">{{ tableTitle() }}</span>
         @if (showTotal()) {
-          <span class="sui-table__count">{{ paginationTotal() }} bản ghi</span>
+          <span class="sui-table__count" aria-live="polite">{{ paginationTotal() }} bản ghi</span>
         }
       } @else if (showTotal()) {
-        <span class="sui-table__title">{{ paginationTotal() }} bản ghi</span>
+        <span class="sui-table__count" aria-live="polite">{{ paginationTotal() }} bản ghi</span>
       }
       <ng-content select="[toolbarLeft]" />
     </div>
@@ -15,10 +21,13 @@
     <div class="sui-table__toolbar-right">
       @if (showSearch()) {
         <div class="sui-table__search">
+          <span nz-icon nzType="search" class="sui-table__search-leading" aria-hidden="true"></span>
           <input
             nz-input
-            type="text"
+            type="search"
             autocomplete="off"
+            enterkeyhint="search"
+            [attr.aria-label]="searchPlaceholder()"
             [placeholder]="searchPlaceholder()"
             [ngModel]="searchText()"
             (ngModelChange)="onSearchModelChange($event)"
@@ -29,9 +38,10 @@
             nzType="text"
             type="button"
             class="sui-table__search-btn"
+            [attr.aria-label]="searchText() ? 'Xóa tìm kiếm' : 'Tìm kiếm'"
             (click)="searchText() ? onSearchClear() : onSearchSubmit()"
           >
-            <span nz-icon [nzType]="searchText() ? 'close-circle' : 'search'"></span>
+            <span nz-icon [nzType]="searchText() ? 'close-circle' : 'search'" nzTheme="outline"></span>
           </button>
         </div>
       }
@@ -45,17 +55,22 @@
           type="button"
           class="sui-table__filter-btn"
           [class.is-active]="activeFilterCount() > 0 || filterOpen()"
+          [attr.aria-expanded]="filterOpen()"
+          aria-controls="sui-table-filter-panel"
           (click)="toggleFilterPanel()"
         >
-          <span nz-icon nzType="filter"></span>
+          <span nz-icon nzType="filter" aria-hidden="true"></span>
           <span class="sui-table__filter-label">Bộ lọc</span>
           @if (activeFilterCount() > 0) {
-            <span class="sui-table__filter-badge">{{ activeFilterCount() }}</span>
+            <span class="sui-table__filter-badge" aria-label="{{ activeFilterCount() }} bộ lọc đang áp dụng">
+              {{ activeFilterCount() }}
+            </span>
           }
           <span
             nz-icon
             [nzType]="filterOpen() ? 'up' : 'down'"
             class="sui-table__filter-chevron"
+            aria-hidden="true"
           ></span>
         </button>
       }
@@ -69,12 +84,13 @@
           nz-button
           nzType="text"
           type="button"
-          class="sui-table__settings-btn"
+          class="sui-table__icon-btn"
           nz-tooltip
           nzTooltipTitle="Làm mới"
+          aria-label="Làm mới dữ liệu"
           (click)="onRefreshClick()"
         >
-          <span nz-icon nzType="reload"></span>
+          <span nz-icon nzType="reload" aria-hidden="true"></span>
         </button>
       }
 
@@ -83,18 +99,22 @@
           nz-button
           nzType="text"
           type="button"
-          class="sui-table__settings-btn"
+          class="sui-table__icon-btn"
+          [class.is-open]="settingsOpen()"
           nz-dropdown
           [nzDropdownMenu]="colSettingsMenu"
           nzTrigger="click"
           [nzClickHide]="false"
           nz-tooltip
           nzTooltipTitle="Cài đặt cột"
+          aria-label="Cài đặt cột"
+          aria-haspopup="menu"
+          (nzVisibleChange)="toggleSettings($event)"
         >
-          <span nz-icon nzType="setting"></span>
+          <span nz-icon nzType="setting" aria-hidden="true"></span>
         </button>
         <nz-dropdown-menu #colSettingsMenu="nzDropdownMenu">
-          <div class="sui-col-settings" (click)="$event.stopPropagation()">
+          <div class="sui-col-settings" role="menu" aria-label="Cài đặt cột" (click)="$event.stopPropagation()">
             <div class="sui-col-settings__head">
               <span class="sui-col-settings__title">Cài đặt cột</span>
               <div class="sui-col-settings__actions">
@@ -107,7 +127,7 @@
               </div>
             </div>
             <div class="sui-col-settings__hint">
-              Kéo để đổi vị trí · tick để ẩn/hiện · nhập độ rộng (px)
+              Kéo để đổi vị trí · tick để ẩn/hiện · chỉnh độ rộng (px)
             </div>
             <ul class="sui-col-settings__list">
               @for (row of settingsRows(); track row.key; let i = $index) {
@@ -115,14 +135,19 @@
                   class="sui-col-settings__item"
                   [class.is-drag-over]="dragOverKey() === row.key"
                   [class.is-locked]="!row.reorderable"
-                  draggable="{{ row.reorderable }}"
+                  [attr.draggable]="row.reorderable"
                   (dragstart)="onDragStart($event, row.key)"
                   (dragover)="onDragOver($event, row.key)"
                   (dragleave)="onDragLeave(row.key)"
                   (drop)="onDrop($event, row.key)"
                   (dragend)="onDragEnd()"
                 >
-                  <span class="sui-col-settings__drag" [class.is-disabled]="!row.reorderable" title="Kéo để sắp xếp">
+                  <span
+                    class="sui-col-settings__drag"
+                    [class.is-disabled]="!row.reorderable"
+                    title="Kéo để sắp xếp"
+                    aria-hidden="true"
+                  >
                     ⋮⋮
                   </span>
 
@@ -142,6 +167,7 @@
                     [nzMax]="row.maxWidth"
                     [nzStep]="10"
                     [nzSize]="'small'"
+                    [attr.aria-label]="'Độ rộng cột ' + row.title"
                     (ngModelChange)="onWidthInput(row.key, $event)"
                   />
 
@@ -153,9 +179,10 @@
                       type="button"
                       [disabled]="!row.reorderable || i === 0"
                       (click)="moveColumn(row.key, -1)"
+                      aria-label="Đưa cột lên"
                       title="Lên"
                     >
-                      <span nz-icon nzType="up"></span>
+                      <span nz-icon nzType="up" aria-hidden="true"></span>
                     </button>
                     <button
                       nz-button
@@ -164,9 +191,10 @@
                       type="button"
                       [disabled]="!row.reorderable || i === settingsRows().length - 1"
                       (click)="moveColumn(row.key, 1)"
+                      aria-label="Đưa cột xuống"
                       title="Xuống"
                     >
-                      <span nz-icon nzType="down"></span>
+                      <span nz-icon nzType="down" aria-hidden="true"></span>
                     </button>
                   </div>
                 </li>
@@ -180,20 +208,22 @@
     </div>
   </div>
 
-  <!-- Collapsible filter panel (default closed) -->
+  <!-- Collapsible filter panel -->
   @if (hasFilterPanel()) {
-    <app-base-filter-panel
-      [fields]="filterFields()"
-      [values]="filterValues()"
-      [open]="filterOpen()"
-      (openChange)="filterOpen.set($event)"
-      (apply)="onFilterApply($event)"
-      (reset)="onFilterReset($event)"
-      (closed)="onFilterClosed()"
-    />
+    <div id="sui-table-filter-panel">
+      <app-base-filter-panel
+        [fields]="filterFields()"
+        [values]="filterValues()"
+        [open]="filterOpen()"
+        (openChange)="filterOpen.set($event)"
+        (apply)="onFilterApply($event)"
+        (reset)="onFilterReset($event)"
+        (closed)="onFilterClosed()"
+      />
+    </div>
   }
 
-  <!-- Table body (scrolls) -->
+  <!-- Table body -->
   <div class="sui-table__body" #tableBodyHost>
     <nz-table
       #tbl
@@ -216,6 +246,7 @@
               [nzIndeterminate]="indeterminate()"
               (nzCheckedChange)="onCheckAll($event)"
               [nzDisabled]="selectionMode() === 'single'"
+              [attr.aria-label]="'Chọn tất cả'"
             ></th>
           }
           @for (col of displayColumns(); track col.key) {
@@ -237,6 +268,7 @@
                   <span
                     class="sui-th__resizer"
                     title="Kéo để đổi độ rộng cột"
+                    aria-hidden="true"
                     (mousedown)="startResize($event, col)"
                     (click)="$event.stopPropagation()"
                   ></span>
@@ -248,7 +280,11 @@
       </thead>
       <tbody>
         @for (row of tbl.data; track resolveKey(row); let i = $index) {
-          <tr (click)="onRowClick(row)" class="sui-table__row">
+          <tr
+            class="sui-table__row"
+            [class.is-selected]="selectable() && isChecked(row)"
+            (click)="onRowClick(row)"
+          >
             @if (selectable()) {
               <td
                 [nzChecked]="isChecked(row)"
@@ -286,7 +322,7 @@
     </ng-template>
   </div>
 
-  <!-- Pagination pinned to bottom of card -->
+  <!-- Pagination -->
   @if (showPagination()) {
     <div class="sui-table__footer">
       <div class="sui-table__footer-total">

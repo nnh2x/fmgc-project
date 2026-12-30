@@ -2,8 +2,7 @@
   "/api/v1/auth": {
     "target": "http://localhost:8080",
     "secure": false,
-    "changeOrigin": true,
-    "logLevel": "debug"
+    "changeOrigin": true
   },
   "/api/v1/tenants": {
     "target": "http://localhost:8080",
@@ -33,8 +32,22 @@
   "/api/v1/dms": {
     "target": "http://localhost:8081",
     "secure": false,
-    "changeOrigin": true,
-    "logLevel": "debug"
+    "changeOrigin": true
+  },
+  "/api/v1/oms": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/tms": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/wms": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "changeOrigin": true
   },
   "/api": {
     "target": "http://localhost:8080",
