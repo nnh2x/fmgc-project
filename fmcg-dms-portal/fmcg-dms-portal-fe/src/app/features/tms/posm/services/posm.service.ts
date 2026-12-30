@@ -8,7 +8,7 @@ import { CreatePosmRequest, Posm } from '../models/posm.model';
 @Injectable({ providedIn: 'root' })
 export class PosmService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiBaseUrl}/tms/posm`;
+  private readonly base = `${environment.apiBaseUrl}/trade/posm`;
 
   list(query: { page?: number; pageSize?: number } = {}): Observable<PagedResult<Posm>> {
     const params = new HttpParams()

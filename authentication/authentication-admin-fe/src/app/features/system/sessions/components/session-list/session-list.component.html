@@ -1,0 +1,27 @@
+<app-page-container>
+  <app-page-header
+    title="Phiên đăng nhập"
+    description="Xem và thu hồi session thiết bị — IAM-T-006"
+    [breadcrumbs]="[{ label: 'Hệ thống' }, { label: 'Sessions' }]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    settingsStorageKey="table-settings:auth-sessions"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  @if (!row.isCurrent) {
+    <app-base-popconfirm title="Thu hồi session này?" [danger]="true" (confirmed)="store.revoke(row.id)">
+      <app-base-button type="text" icon="logout" [iconOnly]="true" [danger]="true" tooltip="Revoke" />
+    </app-base-popconfirm>
+  }
+</ng-template>

@@ -8,7 +8,7 @@ import { CreateClaimRequest, Claim } from '../models/claim.model';
 @Injectable({ providedIn: 'root' })
 export class ClaimService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiBaseUrl}/tms/claims`;
+  private readonly base = `${environment.apiBaseUrl}/trade/claims`;
 
   list(query: { page?: number; pageSize?: number } = {}): Observable<PagedResult<Claim>> {
     const params = new HttpParams()

@@ -81,6 +81,16 @@ export class AuthService {
       );
   }
 
+  verifyMfa(mfaToken: string, code: string, rememberDevice = false): Observable<LoginResult> {
+    return this.http
+      .post<ApiResponse<LoginApiData>>(
+        '/auth/mfa/verify',
+        { mfaToken, code, rememberDevice },
+        { withCredentials: true }
+      )
+      .pipe(map((res) => this.toLoginResult(res)));
+  }
+
   forgotPassword(email: string): Observable<void> {
     return this.http
       .post<ApiResponse<unknown>>(

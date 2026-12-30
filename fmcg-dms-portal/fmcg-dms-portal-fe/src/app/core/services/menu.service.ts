@@ -1,7 +1,11 @@
 import { Injectable } from '@angular/core';
 import { AppMenuItem } from '../../shared/models/menu-item.model';
 
-/** /tms = Trade Marketing (not Transport). */
+/**
+ * Module menu:
+ * - Trade Marketing = chiến dịch / KM / budget (API /trade + alias /tms)
+ * - TMS = Transport (vận tải) — tách riêng, API /transport
+ */
 @Injectable({ providedIn: 'root' })
 export class MenuService {
   private readonly menus: AppMenuItem[] = [
@@ -30,23 +34,32 @@ export class MenuService {
       children: [
         { key: '/oms/orders', label: 'Đơn hàng', icon: 'file-text' },
         { key: '/oms/fulfillments', label: 'Soạn hàng', icon: 'inbox' },
-        { key: '/oms/shipments', label: 'Vận chuyển', icon: 'car' },
+        { key: '/oms/shipments', label: 'Vận đơn OMS', icon: 'car' },
         { key: '/oms/returns', label: 'Trả hàng OMS', icon: 'rollback' },
         { key: '/oms/warehouses', label: 'Kho fulfill', icon: 'home' },
         { key: '/oms/exceptions', label: 'Ngoại lệ đơn', icon: 'warning' },
       ],
     },
     {
-      key: '/tms',
+      key: '/trade',
       label: 'Trade Marketing',
       icon: 'flag',
       children: [
-        { key: '/tms/campaigns', label: 'Chiến dịch', icon: 'flag' },
-        { key: '/tms/promotions', label: 'Khuyến mãi', icon: 'gift' },
-        { key: '/tms/budgets', label: 'Ngân sách', icon: 'account-book' },
-        { key: '/tms/claims', label: 'Claim chi phí', icon: 'dollar' },
-        { key: '/tms/posm', label: 'POSM', icon: 'gift' },
-        { key: '/tms/executions', label: 'Retail execution', icon: 'check-square' },
+        { key: '/trade/campaigns', label: 'Chiến dịch', icon: 'flag' },
+        { key: '/trade/promotions', label: 'Khuyến mãi', icon: 'gift' },
+        { key: '/trade/budgets', label: 'Ngân sách', icon: 'account-book' },
+        { key: '/trade/claims', label: 'Claim chi phí', icon: 'dollar' },
+        { key: '/trade/posm', label: 'POSM', icon: 'gift' },
+        { key: '/trade/executions', label: 'Retail execution', icon: 'check-square' },
+      ],
+    },
+    {
+      key: '/tms',
+      label: 'TMS (Vận tải)',
+      icon: 'car',
+      children: [
+        { key: '/tms/shipments', label: 'Vận đơn transport', icon: 'car' },
+        { key: '/tms/carriers', label: 'Hãng vận chuyển', icon: 'cluster' },
       ],
     },
     {

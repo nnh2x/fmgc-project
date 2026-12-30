@@ -13,13 +13,11 @@ export const LAYOUT_ROUTES: Routes = [
       },
       {
         path: 'system/role',
-        loadChildren: () =>
-          import('../system/role/role.routes').then((m) => m.ROLE_ROUTES),
+        loadChildren: () => import('../system/role/role.routes').then((m) => m.ROLE_ROUTES),
       },
       {
         path: 'system/user',
-        loadChildren: () =>
-          import('../system/user/user.routes').then((m) => m.USER_ROUTES),
+        loadChildren: () => import('../system/user/user.routes').then((m) => m.USER_ROUTES),
       },
       {
         path: 'system/permission',
@@ -28,14 +26,17 @@ export const LAYOUT_ROUTES: Routes = [
       },
       {
         path: 'system/audit',
-        loadChildren: () =>
-          import('../system/audit/audit.routes').then((m) => m.AUDIT_ROUTES),
+        loadChildren: () => import('../system/audit/audit.routes').then((m) => m.AUDIT_ROUTES),
       },
       {
-        path: '',
-        redirectTo: 'home',
-        pathMatch: 'full',
+        path: 'system/tenant',
+        loadChildren: () => import('../system/tenants/tenant.routes').then((m) => m.TENANT_ROUTES),
       },
+      {
+        path: 'system/sessions',
+        loadChildren: () => import('../system/sessions/session.routes').then((m) => m.SESSION_ROUTES),
+      },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
     ],
   },
 ];

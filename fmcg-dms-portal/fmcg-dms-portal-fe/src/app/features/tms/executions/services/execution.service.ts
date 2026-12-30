@@ -8,7 +8,7 @@ import { CreateExecutionRequest, Execution } from '../models/execution.model';
 @Injectable({ providedIn: 'root' })
 export class ExecutionService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiBaseUrl}/tms/executions`;
+  private readonly base = `${environment.apiBaseUrl}/trade/executions`;
 
   list(query: { page?: number; pageSize?: number } = {}): Observable<PagedResult<Execution>> {
     const params = new HttpParams()

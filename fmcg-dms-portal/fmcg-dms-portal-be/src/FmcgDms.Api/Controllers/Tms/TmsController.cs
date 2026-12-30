@@ -8,6 +8,8 @@ namespace FmcgDms.Api.Controllers.Tms;
 
 [ApiController]
 [Authorize]
+// Trade Marketing APIs — dual path for clarity (not Transport TMS)
+[Route("api/v1/trade")]
 [Route("api/v1/tms")]
 public sealed class TmsController(ITmsService svc) : ControllerBase
 {

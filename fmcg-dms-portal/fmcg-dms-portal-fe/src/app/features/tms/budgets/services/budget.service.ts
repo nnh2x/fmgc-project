@@ -8,7 +8,7 @@ import { CreateTradeBudgetRequest, TradeBudget } from '../models/budget.model';
 @Injectable({ providedIn: 'root' })
 export class TradeBudgetService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiBaseUrl}/tms/budgets`;
+  private readonly base = `${environment.apiBaseUrl}/trade/budgets`;
 
   list(query: { page?: number; pageSize?: number } = {}): Observable<PagedResult<TradeBudget>> {
     const params = new HttpParams()

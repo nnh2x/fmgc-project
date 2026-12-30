@@ -8,7 +8,7 @@ import { CreateCampaignRequest, Campaign } from '../models/campaign.model';
 @Injectable({ providedIn: 'root' })
 export class CampaignService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiBaseUrl}/tms/campaigns`;
+  private readonly base = `${environment.apiBaseUrl}/trade/campaigns`;
 
   list(query: { page?: number; pageSize?: number } = {}): Observable<PagedResult<Campaign>> {
     const params = new HttpParams()

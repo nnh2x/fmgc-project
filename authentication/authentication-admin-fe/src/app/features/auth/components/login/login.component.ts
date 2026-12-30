@@ -59,6 +59,10 @@ export class LoginComponent {
   private captchaTimer: ReturnType<typeof setInterval> | null = null;
   private forgotTimer: ReturnType<typeof setInterval> | null = null;
 
+  readonly mfaForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.minLength(4), Validators.maxLength(8)]],
+  });
+
   readonly passwordForm = this.fb.nonNullable.group({
     username: ['admin@authentication.local', [Validators.required, Validators.email]],
     password: ['ChangeMe!12345', [Validators.required, Validators.minLength(8)]],
@@ -90,6 +94,14 @@ export class LoginComponent {
   toggleTheme(): void {
     this.isDark.update((v) => !v);
     document.documentElement.classList.toggle('dark', this.isDark());
+  }
+
+  onMfaVerify(): void {
+    if (this.mfaForm.invalid) {
+      this.markDirty(this.mfaForm);
+      return;
+    }
+    this.authStore.verifyMfa({ code: this.mfaForm.getRawValue().code.trim() });
   }
 
   onPasswordLogin(): void {

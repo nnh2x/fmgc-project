@@ -8,7 +8,7 @@ import { CreatePromotionRequest, Promotion } from '../models/promotion.model';
 @Injectable({ providedIn: 'root' })
 export class PromotionService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiBaseUrl}/tms/promotions`;
+  private readonly base = `${environment.apiBaseUrl}/trade/promotions`;
 
   list(query: { page?: number; pageSize?: number } = {}): Observable<PagedResult<Promotion>> {
     const params = new HttpParams()

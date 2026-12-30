@@ -35,12 +35,24 @@ export const LAYOUT_ROUTES: Routes = [
       { path: 'oms/warehouses', loadChildren: () => import('../oms/warehouses/warehouse.routes').then((m) => m.OMS_WAREHOUSE_ROUTES) },
       { path: 'oms/exceptions', loadChildren: () => import('../oms/exceptions/exception.routes').then((m) => m.EXCEPTION_ROUTES) },
 
-      { path: 'tms/campaigns', loadChildren: () => import('../tms/campaigns/campaign.routes').then((m) => m.CAMPAIGN_ROUTES) },
-      { path: 'tms/promotions', loadChildren: () => import('../tms/promotions/promotion.routes').then((m) => m.PROMOTION_ROUTES) },
-      { path: 'tms/budgets', loadChildren: () => import('../tms/budgets/budget.routes').then((m) => m.BUDGET_ROUTES) },
-      { path: 'tms/claims', loadChildren: () => import('../tms/claims/claim.routes').then((m) => m.CLAIM_ROUTES) },
-      { path: 'tms/executions', loadChildren: () => import('../tms/executions/execution.routes').then((m) => m.EXECUTION_ROUTES) },
-      { path: 'tms/posm', loadChildren: () => import('../tms/posm/posm.routes').then((m) => m.POSM_ROUTES) },
+      // Trade Marketing (not Transport) — UI path /trade, API /api/v1/trade (+ alias /tms)
+      { path: 'trade/campaigns', loadChildren: () => import('../tms/campaigns/campaign.routes').then((m) => m.CAMPAIGN_ROUTES) },
+      { path: 'trade/promotions', loadChildren: () => import('../tms/promotions/promotion.routes').then((m) => m.PROMOTION_ROUTES) },
+      { path: 'trade/budgets', loadChildren: () => import('../tms/budgets/budget.routes').then((m) => m.BUDGET_ROUTES) },
+      { path: 'trade/claims', loadChildren: () => import('../tms/claims/claim.routes').then((m) => m.CLAIM_ROUTES) },
+      { path: 'trade/executions', loadChildren: () => import('../tms/executions/execution.routes').then((m) => m.EXECUTION_ROUTES) },
+      { path: 'trade/posm', loadChildren: () => import('../tms/posm/posm.routes').then((m) => m.POSM_ROUTES) },
+      // legacy redirects
+      { path: 'tms/campaigns', redirectTo: 'trade/campaigns', pathMatch: 'full' },
+      { path: 'tms/promotions', redirectTo: 'trade/promotions', pathMatch: 'full' },
+      { path: 'tms/budgets', redirectTo: 'trade/budgets', pathMatch: 'full' },
+      { path: 'tms/claims', redirectTo: 'trade/claims', pathMatch: 'full' },
+      { path: 'tms/executions', redirectTo: 'trade/executions', pathMatch: 'full' },
+      { path: 'tms/posm', redirectTo: 'trade/posm', pathMatch: 'full' },
+
+      // Transport TMS
+      { path: 'tms/shipments', loadChildren: () => import('../transport/shipments/transport-shipment.routes').then((m) => m.TRANSPORT_SHIPMENT_ROUTES) },
+      { path: 'tms/carriers', loadChildren: () => import('../transport/carriers/carrier.routes').then((m) => m.CARRIER_ROUTES) },
 
       { path: 'wms/dashboard', loadChildren: () => import('../wms/dashboard/wms-dashboard.routes').then((m) => m.WMS_DASHBOARD_ROUTES) },
       { path: 'wms/warehouses', loadChildren: () => import('../wms/warehouses/warehouse.routes').then((m) => m.WMS_WAREHOUSE_ROUTES) },

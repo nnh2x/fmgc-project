@@ -29,7 +29,29 @@
 
     <div class="login-panel">
       <div class="login-panel__inner" [attr.data-mode]="formKey()">
-        @if (formMode() === 'login') {
+        @if (authStore.requiresMfa()) {
+          <div class="login-intro">
+            <h2>Xác thực MFA</h2>
+            <p>Nhập mã OTP từ ứng dụng xác thực</p>
+          </div>
+          <form nz-form nzLayout="vertical" [formGroup]="mfaForm" (ngSubmit)="onMfaVerify()">
+            <nz-form-item>
+              <nz-form-label nzRequired>Mã OTP</nz-form-label>
+              <nz-form-control nzErrorTip="Nhập mã 6 số">
+                <input nz-input size="large" formControlName="code" placeholder="000000" autocomplete="one-time-code" />
+              </nz-form-control>
+            </nz-form-item>
+            @if (authStore.error()) {
+              <div style="color:#cf1322;margin-bottom:12px">{{ authStore.error() }}</div>
+            }
+            <button nz-button nzType="primary" nzSize="large" nzBlock [nzLoading]="authStore.loading()" type="submit">
+              Xác nhận MFA
+            </button>
+            <button nz-button nzType="link" nzBlock type="button" class="!mt-2" (click)="authStore.cancelMfa()">
+              Quay lại đăng nhập
+            </button>
+          </form>
+        } @else if (formMode() === 'login') {
           <div class="login-intro">
             <h2>Chào mừng quay lại&nbsp;👏</h2>
             <p>Vui lòng đăng nhập để tiếp tục sử dụng hệ thống</p>

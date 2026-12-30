@@ -1,0 +1,66 @@
+<app-page-container>
+  <app-page-header
+    title="Tenant"
+    description="Quản lý tenant / membership — IAM-T-005"
+    [breadcrumbs]="[{ label: 'Hệ thống' }, { label: 'Tenant' }]"
+  >
+    <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo tenant</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    settingsStorageKey="table-settings:auth-tenants"
+  />
+</app-page-container>
+
+<ng-template #actionTpl let-row>
+  <app-base-button type="text" icon="team" [iconOnly]="true" tooltip="Members" (click)="openMembers(row)" />
+</ng-template>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo tenant"
+  [width]="420"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Name</nz-form-label>
+      <nz-form-control>
+        <app-base-input formControlName="name" placeholder="Acme Corp" />
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Slug</nz-form-label>
+      <nz-form-control nzErrorTip="a-z0-9-">
+        <app-base-input formControlName="slug" placeholder="acme" />
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>
+
+<app-base-drawer
+  [open]="membersOpen()"
+  (openChange)="membersOpen.set($event)"
+  title="Members"
+  [width]="640"
+  [showFooter]="false"
+>
+  <app-base-table
+    [columns]="memberColumns()"
+    [data]="store.members()"
+    [loading]="store.membersLoading()"
+    [autoHeight]="false"
+  />
+</app-base-drawer>
