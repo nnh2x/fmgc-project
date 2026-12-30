@@ -1,0 +1,103 @@
+<!-- Trigger (header) -->
+<button type="button" class="gs-trigger" (click)="openModal()">
+  <span nz-icon nzType="search" nzTheme="outline"></span>
+  <span class="gs-trigger__label">Tìm kiếm</span>
+  <span class="gs-trigger__kbd">
+    <kbd>⌘</kbd><kbd>K</kbd>
+  </span>
+</button>
+
+<!-- Modal -->
+<nz-modal
+  [nzVisible]="open()"
+  [nzFooter]="footerTpl"
+  [nzTitle]="titleTpl"
+  [nzWidth]="580"
+  [nzClosable]="true"
+  [nzMaskClosable]="true"
+  (nzOnCancel)="closeModal()"
+  [nzBodyStyle]="{ padding: '0 0 8px', maxHeight: '450px', overflow: 'auto' }"
+  class="gs-modal"
+>
+  <ng-template #titleTpl>
+    <div class="gs-title">
+      <input
+        #searchInput
+        nz-input
+        class="gs-input"
+        [ngModel]="keyword()"
+        (ngModelChange)="onKeywordChange($event)"
+        (keydown)="onInputKeydown($event)"
+        placeholder="Tìm kiếm menu..."
+        autocomplete="off"
+        name="global-search-input"
+      />
+      <span nz-icon nzType="search" nzTheme="outline" class="gs-input-icon"></span>
+    </div>
+    <nz-divider class="gs-divider"></nz-divider>
+  </ng-template>
+
+  <ng-container *nzModalContent>
+    <ul #listRef class="gs-list">
+      @if (results().length === 0) {
+        <li class="gs-empty">
+          @if (keyword()) {
+            <div class="gs-empty__icon">
+              <span nz-icon nzType="search" nzTheme="outline"></span>
+            </div>
+            <div class="gs-empty__text">Không có kết quả cho “{{ keyword() }}”</div>
+          } @else {
+            <nz-empty nzNotFoundContent="Chưa có tìm kiếm gần đây" />
+          }
+        </li>
+      } @else {
+        @for (item of results(); track item.key) {
+          <li
+            class="gs-item"
+            [class.is-active]="item.key === activeKey()"
+            (mouseenter)="setActive(item.key)"
+            (click)="enter()"
+          >
+            <div class="gs-item__left">
+              @if (item.icon) {
+                <span nz-icon [nzType]="item.icon" nzTheme="outline" class="gs-item__icon"></span>
+              }
+              <span class="gs-item__label">{{ item.label }}</span>
+            </div>
+            <div class="gs-item__right">
+              <span class="gs-item__path">{{ item.key }}</span>
+              @if (!keyword()) {
+                <button
+                  nz-button
+                  nzType="text"
+                  nzSize="small"
+                  nzShape="circle"
+                  type="button"
+                  class="gs-item__close"
+                  (click)="removeHistoryItem(item.key, $event)"
+                >
+                  <span nz-icon nzType="close" nzTheme="outline"></span>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      }
+    </ul>
+  </ng-container>
+
+  <ng-template #footerTpl>
+    <div class="gs-footer">
+      <div class="gs-footer__keys">
+        <span class="gs-key"><span nz-icon nzType="arrow-up" nzTheme="outline"></span></span>
+        <span class="gs-key"><span nz-icon nzType="arrow-down" nzTheme="outline"></span></span>
+        <span class="gs-footer__hint">Điều hướng</span>
+        <span class="gs-key">ESC</span>
+        <span class="gs-footer__hint">Đóng</span>
+        <span class="gs-key"><span nz-icon nzType="enter" nzTheme="outline"></span></span>
+        <span class="gs-footer__hint">Chọn</span>
+      </div>
+      <span class="gs-footer__total">{{ results().length }} kết quả</span>
+    </div>
+  </ng-template>
+</nz-modal>

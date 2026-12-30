@@ -1,0 +1,63 @@
+@if (mode() === 'default') {
+  <nz-select
+    class="sui-select"
+    [nzPlaceHolder]="placeholder()"
+    [nzSize]="size()"
+    [nzAllowClear]="allowClear()"
+    [nzShowSearch]="showSearch()"
+    [nzLoading]="loading()"
+    [nzDisabled]="disabled"
+    [nzServerSearch]="serverSearch()"
+    [ngModel]="value"
+    (ngModelChange)="onModelChange($event)"
+    (nzOnSearch)="onSearch($event)"
+    (nzBlur)="onBlur()"
+    style="width: 100%"
+  >
+    <ng-container *ngTemplateOutlet="optionsTpl" />
+  </nz-select>
+} @else {
+  <nz-select
+    class="sui-select"
+    [nzPlaceHolder]="placeholder()"
+    [nzSize]="size()"
+    [nzAllowClear]="allowClear()"
+    [nzShowSearch]="showSearch()"
+    [nzLoading]="loading()"
+    [nzDisabled]="disabled"
+    [nzMode]="mode()"
+    [nzMaxTagCount]="maxTagCount()"
+    [nzServerSearch]="serverSearch()"
+    [ngModel]="value"
+    (ngModelChange)="onModelChange($event)"
+    (nzOnSearch)="onSearch($event)"
+    (nzBlur)="onBlur()"
+    style="width: 100%"
+  >
+    <ng-container *ngTemplateOutlet="optionsTpl" />
+  </nz-select>
+}
+
+<ng-template #optionsTpl>
+  @if (grouped(); as groups) {
+    @for (g of groups; track g.label) {
+      <nz-option-group [nzLabel]="g.label">
+        @for (opt of g.children; track $index) {
+          <nz-option
+            [nzValue]="opt.value"
+            [nzLabel]="opt.label"
+            [nzDisabled]="!!opt.disabled"
+          />
+        }
+      </nz-option-group>
+    }
+  } @else {
+    @for (opt of options(); track $index) {
+      <nz-option
+        [nzValue]="opt.value"
+        [nzLabel]="opt.label"
+        [nzDisabled]="!!opt.disabled"
+      />
+    }
+  }
+</ng-template>

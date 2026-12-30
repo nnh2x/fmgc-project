@@ -1,0 +1,309 @@
+<div class="sui-table" [class.sui-table--resizable]="resizable()" [class.sui-table--auto-height]="autoHeight()">
+  <div class="sui-table__toolbar">
+    <div class="sui-table__toolbar-left">
+      @if (tableTitle()) {
+        <span class="sui-table__title">{{ tableTitle() }}</span>
+        @if (showTotal()) {
+          <span class="sui-table__count">{{ paginationTotal() }} bản ghi</span>
+        }
+      } @else if (showTotal()) {
+        <span class="sui-table__title">{{ paginationTotal() }} bản ghi</span>
+      }
+      <ng-content select="[toolbarLeft]" />
+    </div>
+
+    <div class="sui-table__toolbar-right">
+      @if (showSearch()) {
+        <div class="sui-table__search">
+          <input
+            nz-input
+            type="text"
+            autocomplete="off"
+            [placeholder]="searchPlaceholder()"
+            [ngModel]="searchText()"
+            (ngModelChange)="onSearchModelChange($event)"
+            (keyup.enter)="onSearchSubmit()"
+          />
+          <button
+            nz-button
+            nzType="text"
+            type="button"
+            class="sui-table__search-btn"
+            (click)="searchText() ? onSearchClear() : onSearchSubmit()"
+          >
+            <span nz-icon [nzType]="searchText() ? 'close-circle' : 'search'"></span>
+          </button>
+        </div>
+      }
+
+      <ng-content select="[toolbarRight]" />
+
+      @if (hasFilterPanel()) {
+        <button
+          nz-button
+          nzType="default"
+          type="button"
+          class="sui-table__filter-btn"
+          [class.is-active]="activeFilterCount() > 0 || filterOpen()"
+          (click)="toggleFilterPanel()"
+        >
+          <span nz-icon nzType="filter"></span>
+          <span class="sui-table__filter-label">Bộ lọc</span>
+          @if (activeFilterCount() > 0) {
+            <span class="sui-table__filter-badge">{{ activeFilterCount() }}</span>
+          }
+          <span
+            nz-icon
+            [nzType]="filterOpen() ? 'up' : 'down'"
+            class="sui-table__filter-chevron"
+          ></span>
+        </button>
+      }
+
+      @if (actionsHeader()) {
+        <ng-container *ngTemplateOutlet="actionsHeader()!" />
+      }
+
+      @if (showRefresh()) {
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="sui-table__settings-btn"
+          nz-tooltip
+          nzTooltipTitle="Làm mới"
+          (click)="onRefreshClick()"
+        >
+          <span nz-icon nzType="reload"></span>
+        </button>
+      }
+
+      @if (columnSettings()) {
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="sui-table__settings-btn"
+          nz-dropdown
+          [nzDropdownMenu]="colSettingsMenu"
+          nzTrigger="click"
+          [nzClickHide]="false"
+          nz-tooltip
+          nzTooltipTitle="Cài đặt cột"
+        >
+          <span nz-icon nzType="setting"></span>
+        </button>
+        <nz-dropdown-menu #colSettingsMenu="nzDropdownMenu">
+          <div class="sui-col-settings" (click)="$event.stopPropagation()">
+            <div class="sui-col-settings__head">
+              <span class="sui-col-settings__title">Cài đặt cột</span>
+              <div class="sui-col-settings__actions">
+                <button nz-button nzType="link" nzSize="small" type="button" (click)="showAllColumns()">
+                  Hiện tất cả
+                </button>
+                <button nz-button nzType="link" nzSize="small" type="button" (click)="resetColumnSettings()">
+                  Đặt lại
+                </button>
+              </div>
+            </div>
+            <div class="sui-col-settings__hint">
+              Kéo để đổi vị trí · tick để ẩn/hiện · nhập độ rộng (px)
+            </div>
+            <ul class="sui-col-settings__list">
+              @for (row of settingsRows(); track row.key; let i = $index) {
+                <li
+                  class="sui-col-settings__item"
+                  [class.is-drag-over]="dragOverKey() === row.key"
+                  [class.is-locked]="!row.reorderable"
+                  draggable="{{ row.reorderable }}"
+                  (dragstart)="onDragStart($event, row.key)"
+                  (dragover)="onDragOver($event, row.key)"
+                  (dragleave)="onDragLeave(row.key)"
+                  (drop)="onDrop($event, row.key)"
+                  (dragend)="onDragEnd()"
+                >
+                  <span class="sui-col-settings__drag" [class.is-disabled]="!row.reorderable" title="Kéo để sắp xếp">
+                    ⋮⋮
+                  </span>
+
+                  <label
+                    nz-checkbox
+                    [ngModel]="row.visible"
+                    [nzDisabled]="!row.hideable || (row.visible && visibleCount() <= 1)"
+                    (ngModelChange)="onVisibilityChange(row.key, $event)"
+                  >
+                    <span class="sui-col-settings__label">{{ row.title }}</span>
+                  </label>
+
+                  <nz-input-number
+                    class="sui-col-settings__width"
+                    [ngModel]="row.width"
+                    [nzMin]="row.minWidth"
+                    [nzMax]="row.maxWidth"
+                    [nzStep]="10"
+                    [nzSize]="'small'"
+                    (ngModelChange)="onWidthInput(row.key, $event)"
+                  />
+
+                  <div class="sui-col-settings__move">
+                    <button
+                      nz-button
+                      nzType="text"
+                      nzSize="small"
+                      type="button"
+                      [disabled]="!row.reorderable || i === 0"
+                      (click)="moveColumn(row.key, -1)"
+                      title="Lên"
+                    >
+                      <span nz-icon nzType="up"></span>
+                    </button>
+                    <button
+                      nz-button
+                      nzType="text"
+                      nzSize="small"
+                      type="button"
+                      [disabled]="!row.reorderable || i === settingsRows().length - 1"
+                      (click)="moveColumn(row.key, 1)"
+                      title="Xuống"
+                    >
+                      <span nz-icon nzType="down"></span>
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        </nz-dropdown-menu>
+      }
+
+      <ng-content select="[toolbarMore]" />
+    </div>
+  </div>
+
+  <!-- Collapsible filter panel (default closed) -->
+  @if (hasFilterPanel()) {
+    <app-base-filter-panel
+      [fields]="filterFields()"
+      [values]="filterValues()"
+      [open]="filterOpen()"
+      (openChange)="filterOpen.set($event)"
+      (apply)="onFilterApply($event)"
+      (reset)="onFilterReset($event)"
+      (closed)="onFilterClosed()"
+    />
+  }
+
+  <!-- Table body (scrolls) -->
+  <div class="sui-table__body" #tableBodyHost>
+    <nz-table
+      #tbl
+      [nzData]="viewData()"
+      [nzLoading]="loading()"
+      [nzBordered]="bordered()"
+      [nzSize]="size()"
+      [nzFrontPagination]="false"
+      [nzShowPagination]="false"
+      [nzScroll]="effectiveScroll()"
+      [nzNoResult]="emptyTpl"
+      (nzQueryParams)="onQueryParams($event)"
+    >
+      <thead>
+        <tr>
+          @if (selectable()) {
+            <th
+              nzWidth="48px"
+              [nzChecked]="allChecked()"
+              [nzIndeterminate]="indeterminate()"
+              (nzCheckedChange)="onCheckAll($event)"
+              [nzDisabled]="selectionMode() === 'single'"
+            ></th>
+          }
+          @for (col of displayColumns(); track col.key) {
+            <th
+              class="sui-th"
+              [class.sui-th--resizable]="isColResizable(col)"
+              [nzWidth]="colWidthPx(col)"
+              [nzAlign]="col.align ?? 'left'"
+              [nzEllipsis]="!!col.ellipsis"
+              [nzColumnKey]="col.key"
+              [nzShowSort]="!!col.sortable"
+              [nzLeft]="col.fixed === 'left'"
+              [nzRight]="col.fixed === 'right'"
+              (nzSortOrderChange)="onSortOrderChange(col.key, $event)"
+            >
+              <div class="sui-th__inner">
+                <span class="sui-th__title">{{ col.title }}</span>
+                @if (isColResizable(col)) {
+                  <span
+                    class="sui-th__resizer"
+                    title="Kéo để đổi độ rộng cột"
+                    (mousedown)="startResize($event, col)"
+                    (click)="$event.stopPropagation()"
+                  ></span>
+                }
+              </div>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of tbl.data; track resolveKey(row); let i = $index) {
+          <tr (click)="onRowClick(row)" class="sui-table__row">
+            @if (selectable()) {
+              <td
+                [nzChecked]="isChecked(row)"
+                (nzCheckedChange)="onCheckRow(row, $event)"
+                (click)="$event.stopPropagation()"
+              ></td>
+            }
+            @for (col of displayColumns(); track col.key) {
+              <td
+                [nzAlign]="col.align ?? 'left'"
+                [nzEllipsis]="!!col.ellipsis"
+                [nzLeft]="col.fixed === 'left'"
+                [nzRight]="col.fixed === 'right'"
+                [class]="col.className || ''"
+                [style.width]="colWidthPx(col)"
+              >
+                @if (col.cellTemplate) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      col.cellTemplate;
+                      context: { $implicit: row, row: row, index: i, column: col }
+                    "
+                  />
+                } @else {
+                  {{ getCellValue(row, col) }}
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+    <ng-template #emptyTpl>
+      <nz-empty [nzNotFoundContent]="emptyText()" />
+    </ng-template>
+  </div>
+
+  <!-- Pagination pinned to bottom of card -->
+  @if (showPagination()) {
+    <div class="sui-table__footer">
+      <div class="sui-table__footer-total">
+        @if (showTotal()) {
+          <span>{{ totalLabel(paginationTotal()) }}</span>
+        }
+      </div>
+      <nz-pagination
+        [nzPageIndex]="innerPageIndex()"
+        [nzPageSize]="innerPageSize()"
+        [nzTotal]="paginationTotal()"
+        [nzShowSizeChanger]="showSizeChanger()"
+        [nzPageSizeOptions]="pageSizeOptions()"
+        [nzSize]="size() === 'small' ? 'small' : 'default'"
+        (nzPageIndexChange)="onPageIndexChange($event)"
+        (nzPageSizeChange)="onPageSizeChange($event)"
+      />
+    </div>
+  }
+</div>

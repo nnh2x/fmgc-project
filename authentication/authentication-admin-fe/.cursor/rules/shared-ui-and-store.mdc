@@ -1,0 +1,20 @@
+---
+description: Enforce Shared UI Library and Signal Store when editing Angular feature/shared code
+globs:
+  - src/app/features/**/*.{ts,html,scss}
+  - src/app/shared/**/*.{ts,html,scss}
+  - src/app/core/**/*.ts
+alwaysApply: false
+---
+
+# Feature & Shared code rules
+
+When editing files under `src/app/features`, `src/app/shared`, or `src/app/core`:
+
+1. Prefer extending `src/app/shared/components/*` over duplicating UI in features.
+2. Export new shared components from `src/app/shared/components/index.ts`.
+3. Feature state lives in `*.store.ts` (NgRx `signalStore`). Never reintroduce `*.actions.ts` / `*.reducer.ts` / `*.effects.ts` / `*.selectors.ts` for new work.
+4. Auth state: use `AuthStore` (`auth.store.ts`) — **not** legacy `auth.reducer.ts`.
+5. Tables: `app-base-table` with `autoHeight`, `columnSettings`, `resizable`, unique `settingsStorageKey`.
+6. Pages: `app-page-container` + `app-page-header`.
+7. See `docs/AI_CODEGEN_ROLE.md` for full mandatory standards.

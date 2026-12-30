@@ -1,0 +1,338 @@
+@let prefs = prefsStore;
+
+<nz-drawer
+  [nzVisible]="open()"
+  nzPlacement="right"
+  nzTitle="Tùy chỉnh giao diện"
+  [nzWidth]="380"
+  (nzOnClose)="close()"
+  [nzBodyStyle]="{ padding: '12px 16px 24px' }"
+>
+  <ng-container *nzDrawerContent>
+    <div class="prefs">
+      <!-- Reset -->
+      <div class="prefs-toolbar">
+        <button
+          nz-button
+          nzType="text"
+          nzSize="small"
+          type="button"
+          class="prefs-reset"
+          nz-tooltip
+          nzTooltipTitle="Khôi phục mặc định"
+          [disabled]="prefs.isDefault()"
+          (click)="reset()"
+        >
+          @if (!prefs.isDefault()) {
+            <span class="prefs-reset__dot"></span>
+          }
+          <span nz-icon nzType="reload" nzTheme="outline"></span>
+          <span>Đặt lại</span>
+        </button>
+      </div>
+
+      <!-- Theme mode -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Giao diện</div>
+        <div class="prefs-theme-grid">
+          @for (item of themePresets; track item.type) {
+            <button
+              type="button"
+              class="prefs-preset"
+              [class.is-active]="prefs.theme() === item.type"
+              (click)="changeTheme(item.type)"
+            >
+              <span class="prefs-preset__icon" nz-icon [nzType]="item.icon" nzTheme="outline"></span>
+              <span class="prefs-preset__label">{{ item.name }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="prefs-row">
+          <span>Chế độ mù màu</span>
+          <nz-switch
+            [ngModel]="prefs.colorBlindMode()"
+            (ngModelChange)="setPref('colorBlindMode', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Chế độ xám</span>
+          <nz-switch
+            [ngModel]="prefs.colorGrayMode()"
+            (ngModelChange)="setPref('colorGrayMode', $event)"
+          />
+        </div>
+        <div class="prefs-row prefs-row--radius">
+          <span class="prefs-row__label">Bo góc</span>
+          <nz-slider
+            class="prefs-slider"
+            [nzMin]="0"
+            [nzMax]="16"
+            [ngModel]="prefs.themeRadius()"
+            (ngModelChange)="setPref('themeRadius', $event)"
+          />
+          <nz-input-number
+            class="prefs-radius-input"
+            [nzMin]="0"
+            [nzMax]="16"
+            [ngModel]="prefs.themeRadius()"
+            (ngModelChange)="setPref('themeRadius', $event ?? 0)"
+          />
+        </div>
+      </div>
+
+      <!-- Colors -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Màu chủ đề</div>
+        <div class="prefs-color-grid">
+          @for (item of colorPresets; track item.value) {
+            <button
+              type="button"
+              class="prefs-color"
+              [class.is-active]="prefs.builtinTheme() === item.value"
+              (click)="changeBuiltin(item.value, item.color)"
+              [attr.title]="item.label"
+            >
+              <span class="prefs-color__swatch" [style.background]="item.color"></span>
+              <span class="prefs-color__label">{{ item.label }}</span>
+            </button>
+          }
+          <div
+            class="prefs-color"
+            [class.is-active]="prefs.builtinTheme() === 'custom'"
+          >
+            <nz-color-picker
+              [ngModel]="prefs.themeColorPrimary()"
+              (ngModelChange)="onCustomColor($event)"
+            >
+              <button type="button" class="prefs-color__swatch prefs-color__swatch--btn"
+                [style.background]="prefs.themeColorPrimary()">
+              </button>
+            </nz-color-picker>
+            <span class="prefs-color__label">Custom</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typography -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Kiểu chữ</div>
+
+        <div class="prefs-field">
+          <label class="prefs-field__label">Font chữ</label>
+          <nz-select
+            class="prefs-field__control"
+            [ngModel]="prefs.fontFamily()"
+            (ngModelChange)="setPref('fontFamily', $event)"
+            nzPlaceHolder="Chọn font"
+          >
+            @for (opt of fontFamilyOptions; track opt.value) {
+              <nz-option [nzValue]="opt.value" [nzLabel]="opt.label">
+                <span [attr.data-font]="opt.value" class="font-opt" [style.fontFamily]="opt.value === 'system' ? 'system-ui' : opt.value">
+                  {{ opt.preview || opt.label }}
+                </span>
+              </nz-option>
+            }
+          </nz-select>
+        </div>
+
+        <div class="prefs-field">
+          <label class="prefs-field__label">Cỡ chữ</label>
+          <nz-select
+            class="prefs-field__control"
+            [ngModel]="prefs.fontSize()"
+            (ngModelChange)="setPref('fontSize', $event)"
+          >
+            @for (opt of fontSizeOptions; track opt.value) {
+              <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+            }
+          </nz-select>
+        </div>
+
+        <div class="prefs-field">
+          <label class="prefs-field__label">Độ đậm</label>
+          <nz-radio-group
+            class="prefs-field__control"
+            [ngModel]="prefs.fontWeight()"
+            (ngModelChange)="setPref('fontWeight', $event)"
+            nzButtonStyle="solid"
+            nzSize="small"
+          >
+            @for (opt of fontWeightOptions; track opt.value) {
+              <label nz-radio-button [nzValue]="opt.value">{{ opt.label.split(' ')[0] }}</label>
+            }
+          </nz-radio-group>
+        </div>
+
+        <div class="prefs-font-preview" aria-hidden="true">
+          <div class="prefs-font-preview__title">Xem trước</div>
+          <p class="prefs-font-preview__sample">
+            The quick brown fox jumps over the lazy dog.
+            <br />
+            Tiếng Việt: Xin chào, Quản trị viên!
+          </p>
+        </div>
+      </div>
+
+      <!-- Layout -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Bố cục</div>
+        <div class="prefs-nav-grid">
+          @for (item of navPresets; track item.type) {
+            <button
+              type="button"
+              class="prefs-nav"
+              [class.is-active]="prefs.navigationStyle() === item.type"
+              (click)="changeNavigation(item.type)"
+              nz-tooltip
+              [nzTooltipTitle]="item.tip"
+            >
+              <div class="nav-preview" [attr.data-type]="item.type">
+                @switch (item.type) {
+                  @case ('side-navigation') {
+                    <div class="nav-preview__side"></div>
+                    <div class="nav-preview__body">
+                      <div class="nav-preview__header"></div>
+                      <div class="nav-preview__content"></div>
+                    </div>
+                  }
+                  @case ('top-navigation') {
+                    <div class="nav-preview__body is-full">
+                      <div class="nav-preview__header is-menu"></div>
+                      <div class="nav-preview__content"></div>
+                    </div>
+                  }
+                  @case ('two-column-navigation') {
+                    <div class="nav-preview__side is-narrow"></div>
+                    <div class="nav-preview__side is-mid"></div>
+                    <div class="nav-preview__body">
+                      <div class="nav-preview__header"></div>
+                      <div class="nav-preview__content"></div>
+                    </div>
+                  }
+                  @case ('mixed-navigation') {
+                    <div class="nav-preview__body is-full">
+                      <div class="nav-preview__header is-menu"></div>
+                      <div class="nav-preview__mixed">
+                        <div class="nav-preview__side is-short"></div>
+                        <div class="nav-preview__content"></div>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+              <span class="prefs-nav__label">{{ item.name }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Sidebar</div>
+        <div class="prefs-row">
+          <span>Hiển thị sidebar</span>
+          <nz-switch
+            [ngModel]="prefs.sidebarEnable()"
+            (ngModelChange)="setPref('sidebarEnable', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Thu gọn sidebar</span>
+          <nz-switch
+            [ngModel]="prefs.sidebarCollapsed()"
+            (ngModelChange)="setPref('sidebarCollapsed', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Theme sidebar</span>
+          <nz-radio-group
+            [ngModel]="prefs.sidebarTheme()"
+            (ngModelChange)="setPref('sidebarTheme', $event)"
+            nzSize="small"
+            nzButtonStyle="solid"
+          >
+            <label nz-radio-button nzValue="light">Light</label>
+            <label nz-radio-button nzValue="dark">Dark</label>
+          </nz-radio-group>
+        </div>
+        <div class="prefs-row prefs-row--radius">
+          <span class="prefs-row__label">Độ rộng</span>
+          <nz-slider
+            class="prefs-slider"
+            [nzMin]="160"
+            [nzMax]="320"
+            [nzStep]="10"
+            [ngModel]="prefs.sidebarWidth()"
+            (ngModelChange)="setPref('sidebarWidth', $event)"
+          />
+          <span class="prefs-value">{{ prefs.sidebarWidth() }}</span>
+        </div>
+      </div>
+
+      <!-- Tabbar -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Tabbar</div>
+        <div class="prefs-row">
+          <span>Bật tabbar</span>
+          <nz-switch
+            [ngModel]="prefs.tabbarEnable()"
+            (ngModelChange)="setPref('tabbarEnable', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Hiện icon</span>
+          <nz-switch
+            [ngModel]="prefs.tabbarShowIcon()"
+            (ngModelChange)="setPref('tabbarShowIcon', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Persist tabs</span>
+          <nz-switch
+            [ngModel]="prefs.tabbarPersist()"
+            (ngModelChange)="setPref('tabbarPersist', $event)"
+          />
+        </div>
+      </div>
+
+      <!-- General -->
+      <div class="prefs-section">
+        <div class="prefs-section__title">Chung</div>
+        <div class="prefs-row">
+          <span>Watermark</span>
+          <nz-switch
+            [ngModel]="prefs.watermark()"
+            (ngModelChange)="setPref('watermark', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Nút về đầu trang</span>
+          <nz-switch
+            [ngModel]="prefs.enableBackTopButton()"
+            (ngModelChange)="setPref('enableBackTopButton', $event)"
+          />
+        </div>
+        <div class="prefs-row">
+          <span>Dynamic title</span>
+          <nz-switch
+            [ngModel]="prefs.enableDynamicTitle()"
+            (ngModelChange)="setPref('enableDynamicTitle', $event)"
+          />
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-container *nzDrawerFooter>
+    <div class="prefs-footer">
+      <button nz-button type="button" (click)="copyPreferences()">
+        <span nz-icon nzType="copy" nzTheme="outline"></span>
+        Copy
+      </button>
+      <button nz-button nzType="text" nzDanger type="button" (click)="clearAndLogout()">
+        Xóa & Đăng xuất
+      </button>
+    </div>
+  </ng-container>
+</nz-drawer>

@@ -1,0 +1,78 @@
+@use 'styles/variables' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+}
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+
+  @include respond-up($screen-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include respond-up($screen-xl) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.stat-card {
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #e7ebf1);
+  border-radius: var(--radius-lg, 8px);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-xs);
+}
+
+.dashboard-card {
+  border-radius: var(--radius-lg, 8px) !important;
+  border-color: var(--color-border, #e7ebf1) !important;
+  box-shadow: var(--shadow-xs);
+
+  @include ant-deep {
+    .ant-card-head {
+      min-height: 48px;
+      border-bottom-color: var(--color-border, #e7ebf1);
+    }
+
+    .ant-card-head-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text-primary, #172033);
+    }
+
+    .ant-card-body {
+      padding-top: 12px;
+    }
+  }
+}
+
+.dashboard-charts-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+
+  @include respond-up($screen-lg) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.card-extra {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}

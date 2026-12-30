@@ -1,0 +1,33 @@
+.sui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  width: 100%;
+
+  &__label {
+    font-size: var(--sui-font-size-md, 14px);
+    font-weight: var(--sui-font-weight-medium, 500);
+    color: var(--sui-color-text, rgba(0, 0, 0, 0.88));
+    line-height: 1.4;
+  }
+
+  &__required {
+    color: var(--sui-color-error, #ff4d4f);
+    margin-left: 2px;
+  }
+
+  &__control {
+    width: 100%;
+  }
+
+  &__hint {
+    font-size: var(--sui-font-size-xs, 12px);
+    color: var(--sui-color-text-tertiary);
+  }
+
+  &__error {
+    font-size: var(--sui-font-size-xs, 12px);
+    color: var(--sui-color-error, #ff4d4f);
+  }
+}

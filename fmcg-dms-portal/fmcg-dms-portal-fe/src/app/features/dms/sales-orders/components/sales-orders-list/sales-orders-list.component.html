@@ -1,0 +1,55 @@
+<app-page-container>
+  <app-page-header title="Đơn bán hàng" description="DMS module" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Đơn bán hàng' }]">
+    <div actions>
+      <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    settingsStorageKey="table-settings:dms-sales-orders"
+  />
+</app-page-container>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Tạo Đơn bán hàng"
+  [width]="480"
+  [showFooter]="true"
+>
+  <form [formGroup]="form" nz-form nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Distributor Id</nz-form-label>
+      <nz-form-control>
+        <input nz-input formControlName="distributorId" />
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Outlet Id</nz-form-label>
+      <nz-form-control>
+        <input nz-input formControlName="outletId" />
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Số đơn</nz-form-label>
+      <nz-form-control>
+        <input nz-input formControlName="orderNumber" />
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Ghi chú</nz-form-label>
+      <nz-form-control>
+        <input nz-input formControlName="notes" />
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+<div footer class="drawer-footer" style="display:flex;gap:8px;justify-content:flex-end">
+    <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
+    <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
+  </div>
+</app-base-drawer>
+

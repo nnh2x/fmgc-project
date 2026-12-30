@@ -1,0 +1,280 @@
+<app-page-container>
+  <app-page-header title="Quản lý tài khoản" [breadcrumbs]="breadcrumbs">
+    <div actions class="flex items-center gap-2 flex-wrap">
+      <app-base-button type="primary" icon="plus" (clicked)="openCreate()">Thêm tài khoản</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    tableTitle="Tài khoản"
+    [columns]="columns()"
+    [data]="users()"
+    [loading]="loading()"
+    [total]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [frontPagination]="false"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    [resizable]="true"
+    [showSearch]="true"
+    searchPlaceholder="Tìm email / tên..."
+    [searchValue]="searchKeyword()"
+    [filterFields]="filterFields"
+    [filterValues]="filterValues()"
+    [showRefresh]="true"
+    settingsStorageKey="table-settings:system-users"
+    (searchChange)="onSearchChange($event)"
+    (filterApply)="onFilterApply($event)"
+    (filterReset)="onFilterReset($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+    (refresh)="onRefresh()"
+  />
+</app-page-container>
+
+<ng-template #statusTpl let-row>
+  <app-base-tag [color]="statusColor(row.status)" [label]="row.status" />
+</ng-template>
+
+<ng-template #rolesTpl let-row>
+  <div class="role-cell">
+    @if (row.roles?.length) {
+      @for (r of row.roles; track r.id) {
+        <nz-tag [nzColor]="r.isSystem ? 'blue' : 'default'">{{ r.name }}</nz-tag>
+      }
+    } @else {
+      <span class="muted">Chưa gán</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #actionTpl let-row>
+  <div class="flex items-center justify-center gap-1">
+    <app-base-button
+      type="text"
+      icon="safety-certificate"
+      [iconOnly]="true"
+      tooltip="Phân quyền"
+      (clicked)="openRoles(row)"
+    />
+    <app-base-button
+      type="text"
+      icon="edit"
+      [iconOnly]="true"
+      tooltip="Cập nhật"
+      (clicked)="openEdit(row)"
+    />
+    @if (row.status !== 'Active') {
+      <app-base-button
+        type="text"
+        icon="check"
+        [iconOnly]="true"
+        tooltip="Kích hoạt"
+        (clicked)="setStatus(row, 'Active')"
+      />
+    }
+    @if (row.status === 'Active') {
+      <app-base-button
+        type="text"
+        icon="stop"
+        [iconOnly]="true"
+        tooltip="Tạm khóa"
+        (clicked)="setStatus(row, 'Suspended')"
+      />
+    }
+  </div>
+</ng-template>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  [title]="drawerTitle()"
+  [width]="drawerWidth()"
+  [showFooter]="true"
+  (closed)="closeDrawer()"
+>
+  @if (drawerMode() === 'roles') {
+    <div class="access-drawer">
+      <div class="access-user">
+        <div class="access-user__email">{{ editingUser()?.email }}</div>
+        <div class="access-user__hint">Gán vai trò trong tenant hiện tại → quyền hiệu lực theo RBAC</div>
+      </div>
+
+      <form [formGroup]="form">
+        <nz-form-item>
+          <nz-form-label nzRequired>Vai trò</nz-form-label>
+          <nz-form-control nzErrorTip="Chọn ít nhất một vai trò">
+            <nz-select
+              class="w-full"
+              formControlName="roleIds"
+              nzMode="multiple"
+              nzPlaceHolder="Chọn một hoặc nhiều vai trò"
+              nzShowSearch
+              [nzLoading]="rolesLoading()"
+              [nzDisabled]="rolesLoading() || roleOptions().length === 0"
+            >
+              @for (opt of roleOptions(); track opt.value) {
+                <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </form>
+
+      <nz-divider nzText="Quyền hiệu lực" nzOrientation="left" />
+
+      <nz-spin [nzSpinning]="accessLoading()">
+        @if (selectedPermissionPreview().length) {
+          <div class="perm-list">
+            @for (p of selectedPermissionPreview(); track p) {
+              <nz-tag class="perm-tag">{{ p }}</nz-tag>
+            }
+          </div>
+        } @else {
+          <nz-empty nzNotFoundContent="Chọn vai trò để xem quyền" />
+        }
+      </nz-spin>
+    </div>
+  } @else {
+    <form nz-form nzLayout="vertical" [formGroup]="form" class="user-drawer-form" (ngSubmit)="submitDrawer()">
+      <nz-form-item>
+        <nz-form-label nzRequired>Email</nz-form-label>
+        <nz-form-control nzErrorTip="Email không hợp lệ">
+          <input nz-input formControlName="email" placeholder="user@example.com" />
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (drawerMode() === 'create') {
+        <nz-form-item>
+          <nz-form-label>Account Type</nz-form-label>
+          <nz-form-control>
+            <nz-select formControlName="accountType" class="w-full">
+              @for (opt of accountTypeOptions; track opt.value) {
+                <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <label nz-checkbox formControlName="sendInvitation">Gửi invitation (không cần nhập mật khẩu)</label>
+        </nz-form-item>
+
+        @if (!form.controls.sendInvitation.value) {
+          <nz-form-item>
+            <nz-form-label>Mật khẩu</nz-form-label>
+            <nz-form-control nzErrorTip="Tối thiểu 12 ký tự, đủ độ mạnh">
+              <input nz-input type="password" formControlName="password" placeholder="ChangeMe!12345" />
+            </nz-form-control>
+          </nz-form-item>
+        }
+
+        <nz-form-item>
+          <label nz-checkbox formControlName="forcePasswordChange">Bắt buộc đổi mật khẩu lần đăng nhập đầu</label>
+        </nz-form-item>
+      }
+
+      <nz-form-item>
+        <nz-form-label nzRequired>Vai trò / Phân quyền</nz-form-label>
+        <nz-form-control nzErrorTip="Chọn ít nhất một vai trò">
+          <nz-select
+            class="w-full"
+            formControlName="roleIds"
+            nzMode="multiple"
+            nzPlaceHolder="Chọn vai trò"
+            nzShowSearch
+            [nzLoading]="rolesLoading() || accessLoading()"
+            [nzDisabled]="rolesLoading() || roleOptions().length === 0"
+          >
+            @for (opt of roleOptions(); track opt.value) {
+              <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+            }
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (selectedPermissionPreview().length) {
+        <div class="perm-preview">
+          <div class="perm-preview__label">Quyền theo vai trò đã chọn</div>
+          <div class="perm-list perm-list--compact">
+            @for (p of selectedPermissionPreview(); track p) {
+              <nz-tag class="perm-tag">{{ p }}</nz-tag>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="grid grid-cols-2 gap-3">
+        <nz-form-item>
+          <nz-form-label>Họ</nz-form-label>
+          <nz-form-control>
+            <input nz-input formControlName="firstName" placeholder="Nguyễn" />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label>Tên</nz-form-label>
+          <nz-form-control>
+            <input nz-input formControlName="lastName" placeholder="Văn A" />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <nz-form-item>
+        <nz-form-label>Tên hiển thị</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="displayName" placeholder="Tự sinh nếu để trống" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label>Số điện thoại</nz-form-label>
+        <nz-form-control>
+          <input nz-input formControlName="phoneNumber" placeholder="090..." />
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (drawerMode() === 'edit') {
+        <nz-form-item>
+          <nz-form-label>Trạng thái</nz-form-label>
+          <nz-form-control>
+            <nz-select formControlName="status" class="w-full">
+              @for (opt of statusOptions; track opt.value) {
+                <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label>Mật khẩu mới (tuỳ chọn)</nz-form-label>
+          <nz-form-control nzErrorTip="Tối thiểu 12 ký tự nếu đổi mật khẩu">
+            <input
+              nz-input
+              type="password"
+              formControlName="newPassword"
+              placeholder="Để trống nếu không đổi"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      }
+
+      @if (drawerMode() === 'create') {
+        <p class="hint">User được thêm vào tenant hiện tại và gán các vai trò đã chọn (RBAC).</p>
+      }
+    </form>
+  }
+
+  <div footer class="drawer-footer">
+    <app-base-button (clicked)="closeDrawer()">Hủy</app-base-button>
+    <app-base-button type="primary" [loading]="submitting()" (clicked)="submitDrawer()">
+      @if (drawerMode() === 'create') {
+        Tạo
+      } @else if (drawerMode() === 'roles') {
+        Lưu phân quyền
+      } @else {
+        Lưu
+      }
+    </app-base-button>
+  </div>
+</app-base-drawer>

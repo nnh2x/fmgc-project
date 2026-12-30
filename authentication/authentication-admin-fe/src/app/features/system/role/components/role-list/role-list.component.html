@@ -1,0 +1,238 @@
+<app-page-container>
+  <app-page-header title="Quản lý vai trò" [breadcrumbs]="breadcrumbs">
+    <div actions class="page-actions">
+      <app-base-button type="primary" icon="plus" (clicked)="openCreate()">
+        Thêm vai trò
+      </app-base-button>
+    </div>
+  </app-page-header>
+
+  <ng-template #statusTpl let-row>
+    <app-base-tag
+      [status]="row.isSystem ? 'info' : 'active'"
+      [label]="row.isSystem ? 'Hệ thống' : 'Tuỳ chỉnh'"
+    />
+  </ng-template>
+
+  <ng-template #permissionsTpl let-row>
+    <div class="perm-cell">
+      @if (row.permissions?.length) {
+        <nz-tag>{{ row.permissions.length }} quyền</nz-tag>
+        @for (p of row.permissions.slice(0, 2); track p) {
+          <nz-tag class="perm-mini" nzColor="default">{{ p }}</nz-tag>
+        }
+        @if (row.permissions.length > 2) {
+          <span class="muted">+{{ row.permissions.length - 2 }}</span>
+        }
+      } @else {
+        <span class="muted">Chưa gán</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template #actionTpl let-row>
+    <div class="role-actions">
+      <app-base-button
+        type="text"
+        icon="eye"
+        [iconOnly]="true"
+        tooltip="Xem chi tiết"
+        (clicked)="openView(row)"
+      />
+      <app-base-button
+        type="text"
+        icon="edit"
+        [iconOnly]="true"
+        tooltip="Sửa"
+        [disabled]="row.isSystem"
+        (clicked)="openEdit(row)"
+      />
+      <app-base-popconfirm
+        title="Xóa vai trò này?"
+        okText="Xóa"
+        cancelText="Hủy"
+        [danger]="true"
+        [disabled]="row.isSystem"
+        (confirmed)="onDelete(row)"
+      >
+        <app-base-button
+          type="text"
+          icon="delete"
+          [iconOnly]="true"
+          [danger]="true"
+          [disabled]="row.isSystem"
+          tooltip="Xóa"
+          (clicked)="$event.stopPropagation()"
+        />
+      </app-base-popconfirm>
+    </div>
+  </ng-template>
+
+  <app-base-table
+    tableTitle="Vai trò"
+    [columns]="columns()"
+    [data]="roles()"
+    [loading]="loading()"
+    [frontPagination]="true"
+    [pageSize]="10"
+    [total]="total()"
+    [selectable]="false"
+    [resizable]="true"
+    [columnSettings]="true"
+    [autoHeight]="true"
+    [bordered]="false"
+    [showSearch]="true"
+    searchPlaceholder="Tìm tên / mã vai trò..."
+    [searchValue]="searchKeyword()"
+    [filterFields]="filterFields"
+    [filterValues]="filterValues()"
+    [showRefresh]="true"
+    settingsStorageKey="table-settings:system-role"
+    emptyText="Chưa có vai trò"
+    (searchChange)="onSearchChange($event)"
+    (filterApply)="onFilterApply($event)"
+    (filterReset)="onFilterReset($event)"
+    (refresh)="onRefresh()"
+  />
+</app-page-container>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  [title]="drawerTitle()"
+  [width]="drawerWidth()"
+  [showFooter]="true"
+  (closed)="closeDrawer()"
+>
+  <nz-spin [nzSpinning]="detailLoading() || catalogLoading()">
+    @if (isSystemRole() && drawerMode() !== 'create') {
+      <nz-alert
+        class="mb-3"
+        nzType="info"
+        nzShowIcon
+        nzMessage="Vai trò hệ thống"
+        nzDescription="Không thể đổi tên / xóa / gán lại permission của role platform."
+      />
+    }
+
+    @if (drawerMode() === 'view') {
+      <nz-descriptions nzBordered [nzColumn]="1" nzSize="small">
+        <nz-descriptions-item nzTitle="Tên">{{ editingRole()?.name }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Phạm vi">{{ editingRole()?.scope || '—' }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Loại">
+          {{ editingRole()?.isSystem ? 'Hệ thống' : 'Tuỳ chỉnh' }}
+        </nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Mô tả">
+          {{ editingRole()?.description || '—' }}
+        </nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Tenant">
+          {{ editingRole()?.tenantId || '—' }}
+        </nz-descriptions-item>
+      </nz-descriptions>
+
+      <nz-divider nzText="Permissions" nzOrientation="left" />
+
+      @if (editingRole()?.permissions?.length) {
+        <div class="perm-list">
+          @for (p of permissionPreview(editingRole()?.permissions); track p) {
+            <nz-tag class="perm-tag">{{ p }}</nz-tag>
+          }
+        </div>
+      } @else {
+        <nz-empty nzNotFoundContent="Chưa gán permission" />
+      }
+    } @else {
+      <form nz-form nzLayout="vertical" [formGroup]="form" class="role-drawer-form" (ngSubmit)="submitDrawer()">
+        <nz-form-item>
+          <nz-form-label nzRequired>Tên vai trò</nz-form-label>
+          <nz-form-control nzErrorTip="Tên bắt buộc (tối đa 100 ký tự)">
+            <input
+              nz-input
+              formControlName="name"
+              placeholder="VD: Procurement Manager"
+              [attr.maxlength]="100"
+            />
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label>Mô tả</nz-form-label>
+          <nz-form-control>
+            <textarea
+              nz-input
+              formControlName="description"
+              rows="3"
+              placeholder="Mô tả ngắn về vai trò"
+              [attr.maxlength]="500"
+            ></textarea>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label>
+            Permissions
+            <span class="perm-count">({{ selectedPermissionCount() }})</span>
+          </nz-form-label>
+          <nz-form-control>
+            <nz-select
+              class="w-full"
+              formControlName="permissionCodes"
+              nzMode="multiple"
+              nzPlaceHolder="Chọn quyền cho vai trò"
+              nzShowSearch
+              nzAllowClear
+              [nzMaxTagCount]="6"
+              [nzLoading]="catalogLoading()"
+              [nzDisabled]="isSystemRole() || catalogLoading()"
+            >
+              @for (g of permissionGroups(); track g.group) {
+                <nz-option-group [nzLabel]="g.group">
+                  @for (opt of g.options; track opt.value) {
+                    <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+                  }
+                </nz-option-group>
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        @if (selectedPermissionCount()) {
+          <div class="perm-preview">
+            <div class="perm-preview__label">Đã chọn</div>
+            <div class="perm-list perm-list--compact">
+              @for (p of permissionPreview(form.controls.permissionCodes.value); track p) {
+                <nz-tag class="perm-tag" nzColor="blue">{{ p }}</nz-tag>
+              }
+            </div>
+          </div>
+        }
+
+        @if (drawerMode() === 'create') {
+          <p class="hint">
+            Vai trò được tạo trong tenant hiện tại. System role chỉ do platform seed, không tạo qua UI.
+          </p>
+        }
+      </form>
+    }
+  </nz-spin>
+
+  <div footer class="drawer-footer">
+    <app-base-button (clicked)="closeDrawer()">
+      {{ drawerMode() === 'view' ? 'Đóng' : 'Hủy' }}
+    </app-base-button>
+    @if (drawerMode() !== 'view') {
+      <app-base-button
+        type="primary"
+        [loading]="submitting()"
+        [disabled]="isSystemRole()"
+        (clicked)="submitDrawer()"
+      >
+        {{ drawerMode() === 'create' ? 'Tạo' : 'Lưu' }}
+      </app-base-button>
+    } @else if (!isSystemRole()) {
+      <app-base-button type="primary" icon="edit" (clicked)="openEdit(editingRole()!)">
+        Sửa
+      </app-base-button>
+    }
+  </div>
+</app-base-drawer>

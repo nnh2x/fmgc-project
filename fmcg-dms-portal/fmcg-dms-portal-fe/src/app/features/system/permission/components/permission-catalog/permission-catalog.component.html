@@ -1,0 +1,28 @@
+<app-page-container>
+  <app-page-header title="Permission catalog" [breadcrumbs]="breadcrumbs" />
+
+  <app-base-table
+    tableTitle="Permissions"
+    [columns]="columns()"
+    [data]="rows()"
+    [loading]="loading()"
+    [total]="rows().length"
+    [frontPagination]="true"
+    [pageSize]="20"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    [resizable]="true"
+    [showSearch]="true"
+    searchPlaceholder="Tìm code / module / resource..."
+    [searchValue]="searchKeyword()"
+    [filterFields]="filterFields()"
+    [filterValues]="filters()"
+    [showRefresh]="true"
+    settingsStorageKey="table-settings:permission-catalog"
+    emptyText="Chưa có permission"
+    (searchChange)="onSearchChange($event)"
+    (filterApply)="onFilterApply($event)"
+    (filterReset)="onFilterReset($event)"
+    (refresh)="load()"
+  />
+</app-page-container>

@@ -1,0 +1,53 @@
+<nz-sider class="bg-white border-r overflow-auto" [nzWidth]="240" [nzTheme]="'light'">
+  <ul nz-menu nzMode="inline" class="border-none pt-2">
+    <li
+      nz-menu-item
+      nzMatchRouter
+      routerLink="/home"
+      routerLinkActive="ant-menu-item-selected"
+    >
+      <span nz-icon nzType="dashboard" nzTheme="outline"></span>
+      <span>Trang chủ</span>
+    </li>
+    <li nz-submenu nzTitle="Hệ thống" nzIcon="setting" [nzOpen]="true">
+      <ul>
+        <li
+          nz-menu-item
+          nzMatchRouter
+          routerLink="/system/user"
+          routerLinkActive="ant-menu-item-selected"
+        >
+          <span nz-icon nzType="user" nzTheme="outline"></span>
+          <span>Quản lý tài khoản</span>
+        </li>
+        <li
+          nz-menu-item
+          nzMatchRouter
+          routerLink="/system/role"
+          routerLinkActive="ant-menu-item-selected"
+        >
+          <span nz-icon nzType="team" nzTheme="outline"></span>
+          <span>Quản lý vai trò</span>
+        </li>
+        <li
+          nz-menu-item
+          nzMatchRouter
+          routerLink="/system/permission"
+          routerLinkActive="ant-menu-item-selected"
+        >
+          <span nz-icon nzType="safety-certificate" nzTheme="outline"></span>
+          <span>Permission catalog</span>
+        </li>
+        <li
+          nz-menu-item
+          nzMatchRouter
+          routerLink="/system/audit"
+          routerLinkActive="ant-menu-item-selected"
+        >
+          <span nz-icon nzType="file-search" nzTheme="outline"></span>
+          <span>Audit logs</span>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</nz-sider>

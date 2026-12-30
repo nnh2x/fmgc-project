@@ -1,0 +1,54 @@
+<app-page-container [scroll]="true">
+  <app-page-header
+    title="Dashboard"
+    description="Tổng quan hệ thống"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  <div class="dashboard">
+    <div class="dashboard-cards">
+      @for (card of cards; track card.title) {
+        <div class="stat-card">
+          <app-base-statistic
+            [title]="card.title"
+            [value]="formatNumber(card.data)"
+            [icon]="card.icon"
+          />
+        </div>
+      }
+    </div>
+
+    <nz-card class="dashboard-card" nzTitle="Doanh số">
+      <div class="card-extra">
+        <nz-radio-group
+          [ngModel]="period()"
+          (ngModelChange)="onPeriodChange($event)"
+          nzButtonStyle="solid"
+          nzSize="small"
+        >
+          <label nz-radio-button nzValue="week">Tuần này</label>
+          <label nz-radio-button nzValue="month">Tháng này</label>
+          <label nz-radio-button nzValue="year">Năm nay</label>
+        </nz-radio-group>
+      </div>
+      <app-echarts [option]="lineOption()" height="320px" />
+    </nz-card>
+
+    <div class="dashboard-charts-row">
+      <nz-card class="dashboard-card" nzTitle="Lượt xem">
+        <app-echarts [option]="barOption" height="300px" />
+      </nz-card>
+
+      <nz-card class="dashboard-card" nzTitle="Tỷ lệ danh mục bán hàng">
+        <div class="card-extra">
+          <nz-segmented
+            [nzOptions]="pieChannelOptions"
+            [ngModel]="pieChannel()"
+            (ngModelChange)="onPieChannelChange($event)"
+          />
+        </div>
+        <app-echarts [option]="pieOption()" height="300px" />
+      </nz-card>
+    </div>
+  </div>
+</app-page-container>

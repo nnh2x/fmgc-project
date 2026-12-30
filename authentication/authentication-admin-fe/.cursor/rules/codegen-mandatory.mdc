@@ -1,0 +1,107 @@
+---
+description: Mandatory Angular enterprise codegen standards for this repo
+alwaysApply: true
+---
+
+# AI CODEGEN — MANDATORY (angular-antd-admin-fe)
+
+Full spec: `docs/AI_CODEGEN_ROLE.md` · Short: `AGENTS.md` · Shared UI: `src/app/shared/components/README.md`
+
+You are a Senior Angular Architect. **Follow these rules 100%** when generating or editing code in this repository.
+
+## Stack (required)
+
+- Angular **standalone** + `ChangeDetectionStrategy.OnPush`
+- `inject()` · `input()` / `output()` / `model()`
+- Template: `@if` `@for` `@switch` only — **never** `*ngIf` `*ngFor` `*ngSwitch`
+- State: **NgRx Signal Store** (`signalStore`, `withState`, `withComputed`, `withMethods`, `rxMethod`, `patchState`)
+- **Do NOT** create classic NgRx `actions/reducer/effects/selectors` for new features
+- HTTP only in feature `*.service.ts` via `HttpClient` — components never call API directly
+- Reactive Forms + shared CVA controls
+- SCSS + design tokens (`--primary-color`, `--app-font-size`, `--app-font-family`, `--sui-*`)
+
+## Shared UI — must use
+
+Import from `@shared/components`:
+
+| Need | Use |
+|---|---|
+| Table | `app-base-table` |
+| Button | `app-base-button` |
+| Input | `app-base-input` + `app-base-form-field` |
+| Select | `app-base-select` |
+| Date | `app-base-date-picker` |
+| Tag/status | `app-base-tag` |
+| Modal/Drawer | `app-base-modal` / `app-base-drawer` |
+| Empty/Loading | `app-base-empty` / `app-base-loading` |
+| Page shell | `app-page-container` + `app-page-header` |
+
+**Forbidden** in features when shared covers it: raw `nz-table`, `nz-input`, `nz-select`, ad-hoc page headers.
+
+Exception only if shared cannot cover AND you add comment `// EXCEPTION: <reason>`.
+
+If missing capability → **extend shared first**, then use it.
+
+## List page template (required)
+
+```html
+<app-page-container>
+  <app-page-header title="..." description="..." [breadcrumbs]="breadcrumbs">
+    <div actions>
+      <app-base-button type="primary" icon="plus">Thêm</app-base-button>
+    </div>
+  </app-page-header>
+
+  <app-base-table
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [autoHeight]="true"
+    [columnSettings]="true"
+    [resizable]="true"
+    settingsStorageKey="table-settings:<feature-name>"
+  />
+</app-page-container>
+```
+
+Table row actions = **icon-only** + tooltip:
+
+```html
+<app-base-button type="text" icon="edit" [iconOnly]="true" tooltip="Sửa" />
+<app-base-popconfirm title="Xóa?" [danger]="true" (confirmed)="store.remove(row.id)">
+  <app-base-button type="text" icon="delete" [iconOnly]="true" [danger]="true" tooltip="Xóa" />
+</app-base-popconfirm>
+```
+
+## Signal Store pattern
+
+```
+features/<feature>/
+  store/<feature>.store.ts   # signalStore only
+  services/<feature>.service.ts  # HTTP only
+  models/
+  components/
+  <feature>.routes.ts
+```
+
+Component: `readonly store = inject(FeatureStore)` then `store.loading()`, `store.load()`.
+
+## Layout / theme
+
+- Do not reinvent app shell — use existing `features/layout`
+- List pages fill viewport; table body scrolls internally (`autoHeight`)
+- No hardcoded primary colors — use `var(--primary-color)`
+- Font via Preferences: `var(--app-font-size)`, `var(--app-font-family)`
+- No one-off layout CSS hacks inside features
+
+## Quality gates before finishing
+
+- [ ] Standalone + OnPush
+- [ ] No structural directive legacy syntax
+- [ ] Shared components used
+- [ ] Signal Store for feature state
+- [ ] No API calls in components
+- [ ] No pseudo-code / skipped implementations
+- [ ] Business logic & API contracts preserved
+
+**Violations must be refactored immediately — no “temporary” non-compliant code.**

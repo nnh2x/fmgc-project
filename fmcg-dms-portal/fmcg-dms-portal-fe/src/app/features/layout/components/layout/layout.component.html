@@ -1,0 +1,262 @@
+@let collapsed = prefsStore.sidebarCollapsed();
+@let sideTheme = prefsStore.sidebarTheme();
+@let width = sidebarWidthPx();
+@let primary = prefsStore.themeColorPrimary();
+
+<div
+  class="layout-root"
+  [class.is-dark]="prefsStore.isDark()"
+  [class.sider-collapsed]="collapsed"
+  [style.--sider-width.px]="width"
+  [style.--header-h.px]="headerHeight"
+  [style.--tabbar-h.px]="tabbarHeight"
+  [style.--primary]="primary"
+  [style.--radius.px]="prefsStore.themeRadius()"
+>
+  <!-- ===== SIDEBAR ===== -->
+  @if (showSideNav()) {
+    <aside
+      class="layout-sider"
+      [class.is-dark]="sideTheme === 'dark'"
+      [class.is-collapsed]="collapsed"
+      [style.width.px]="width"
+    >
+      <a class="layout-logo" routerLink="/home" [class.is-collapsed]="collapsed && !isTwoColumn()">
+        <img src="logo.svg" width="28" height="28" alt="logo" />
+        @if (!(collapsed && !isTwoColumn())) {
+          <span class="layout-logo__text">{{ appTitle }}</span>
+        }
+      </a>
+
+      <nav class="layout-menu-wrap">
+        <ul
+          nz-menu
+          nzMode="inline"
+          [nzTheme]="sideTheme === 'dark' ? 'dark' : 'light'"
+          [nzInlineCollapsed]="collapsed && !isTwoColumn()"
+          class="layout-menu"
+        >
+          @for (item of menus; track item.key) {
+            @if (item.children?.length) {
+              <li
+                nz-submenu
+                [nzTitle]="item.label"
+                [nzIcon]="item.icon || 'folder'"
+                [nzOpen]="true"
+              >
+                <ul>
+                  @for (child of item.children; track child.key) {
+                    <li
+                      nz-menu-item
+                      nzMatchRouter
+                      [routerLink]="child.key"
+                      routerLinkActive="ant-menu-item-selected"
+                    >
+                      <span>{{ child.label }}</span>
+                    </li>
+                  }
+                </ul>
+              </li>
+            } @else {
+              <li
+                nz-menu-item
+                nzMatchRouter
+                [routerLink]="item.key"
+                routerLinkActive="ant-menu-item-selected"
+              >
+                @if (item.icon) {
+                  <span nz-icon [nzType]="item.icon" nzTheme="outline"></span>
+                }
+                <span>{{ item.label }}</span>
+              </li>
+            }
+          }
+        </ul>
+      </nav>
+
+      <button type="button" class="layout-trigger" (click)="toggleCollapsed()" title="Thu gọn">
+        <span
+          nz-icon
+          [nzType]="collapsed ? 'menu-unfold' : 'menu-fold'"
+          nzTheme="outline"
+        ></span>
+      </button>
+    </aside>
+  }
+
+  <!-- ===== MAIN ===== -->
+  <div class="layout-main" [style.margin-left.px]="width">
+    <!-- Global Header 56px -->
+    <header class="layout-header">
+      <div class="layout-header__left">
+        @if (isTopNav() || isMixedNav()) {
+          <a class="layout-brand" routerLink="/home">
+            <img src="logo.svg" width="28" height="28" alt="logo" />
+            <span class="layout-brand__name">{{ appTitle }}</span>
+          </a>
+          @if (isTopNav()) {
+            <ul nz-menu nzMode="horizontal" class="layout-top-menu">
+              @for (item of menus; track item.key) {
+                @if (!item.children?.length) {
+                  <li nz-menu-item nzMatchRouter [routerLink]="item.key">{{ item.label }}</li>
+                } @else {
+                  @for (child of item.children; track child.key) {
+                    <li nz-menu-item nzMatchRouter [routerLink]="child.key">{{ child.label }}</li>
+                  }
+                }
+              }
+            </ul>
+          }
+        } @else {
+          <div class="layout-header__context">
+            <span class="layout-header__context-label">{{ currentTitle() }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="layout-header__center">
+        <app-global-search />
+      </div>
+
+      <div class="layout-header__right">
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="hdr-icon-btn"
+          nz-tooltip
+          nzTooltipTitle="Thông báo"
+        >
+          <nz-badge [nzCount]="5" nzSize="small" [nzOffset]="[-2, 2]">
+            <span nz-icon nzType="bell" nzTheme="outline"></span>
+          </nz-badge>
+        </button>
+
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="hdr-icon-btn"
+          nz-tooltip
+          nzTooltipTitle="Trung tâm trợ giúp"
+        >
+          <span nz-icon nzType="question-circle" nzTheme="outline"></span>
+        </button>
+
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="hdr-icon-btn"
+          nz-tooltip
+          nzTooltipTitle="Cài đặt"
+          (click)="openPreferences()"
+        >
+          <span nz-icon nzType="setting" nzTheme="outline"></span>
+        </button>
+
+        <span class="hdr-divider"></span>
+
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="hdr-icon-btn"
+          nz-tooltip
+          [nzTooltipTitle]="prefsStore.isDark() ? 'Chế độ sáng' : 'Chế độ tối'"
+          (click)="toggleTheme()"
+        >
+          @if (prefsStore.isDark()) {
+            <span nz-icon nzType="sun" nzTheme="outline"></span>
+          } @else {
+            <span nz-icon nzType="moon" nzTheme="outline"></span>
+          }
+        </button>
+
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="hdr-lang-btn"
+          nz-tooltip
+          nzTooltipTitle="Ngôn ngữ"
+        >
+          VI
+        </button>
+
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          nz-dropdown
+          [nzDropdownMenu]="userMenu"
+          class="hdr-user-btn"
+        >
+          <nz-avatar
+            nzSize="small"
+            nzSrc="https://api.dicebear.com/7.x/avataaars/svg?seed=admin"
+          ></nz-avatar>
+          <span class="hdr-user-name">{{ authStore.username() || 'admin' }}</span>
+          <span nz-icon nzType="down" nzTheme="outline" class="hdr-user-caret"></span>
+        </button>
+        <nz-dropdown-menu #userMenu="nzDropdownMenu">
+          <ul nz-menu>
+            <li nz-menu-item>
+              <span nz-icon nzType="user" nzTheme="outline"></span>
+              <span class="ml-2">Hồ sơ</span>
+            </li>
+            <li nz-menu-item (click)="openPreferences()">
+              <span nz-icon nzType="setting" nzTheme="outline"></span>
+              <span class="ml-2">Cài đặt</span>
+            </li>
+            <li nz-menu-divider></li>
+            <li nz-menu-item (click)="onLogout()">
+              <span nz-icon nzType="logout" nzTheme="outline"></span>
+              <span class="ml-2">Đăng xuất</span>
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    @if (prefsStore.tabbarEnable()) {
+      <div class="layout-tabbar">
+        <div class="layout-tabbar__track">
+          @for (tab of openTabs(); track tab.path) {
+            <a
+              class="layout-tab"
+              [class.is-active]="isActivePath(tab.path)"
+              [routerLink]="tab.path"
+            >
+              <span class="layout-tab__title">{{ tab.title }}</span>
+              @if (openTabs().length > 1) {
+                <button
+                  type="button"
+                  class="layout-tab__close"
+                  (click)="closeTab(tab.path, $event)"
+                  aria-label="Đóng tab"
+                >
+                  <span nz-icon nzType="close" nzTheme="outline"></span>
+                </button>
+              }
+            </a>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Main content (scrollable page body) -->
+    <main class="layout-content" id="main-content">
+      <div class="layout-content__inner">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+
+  @if (prefsStore.enableBackTopButton()) {
+    <nz-float-button-top [nzVisibilityHeight]="300" nzIcon="vertical-align-top" />
+  }
+
+  <app-preferences-drawer [open]="prefsOpen()" (openChange)="onPrefsOpenChange($event)" />
+</div>

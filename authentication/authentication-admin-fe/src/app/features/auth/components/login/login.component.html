@@ -1,0 +1,217 @@
+<div class="login-page" [class.is-dark]="isDark()">
+  <header class="login-header">
+    <div class="login-header__brand">
+      <img src="logo.svg" width="44" height="44" alt="logo" />
+      <h1>{{ appTitle }}</h1>
+    </div>
+    <div class="login-header__actions">
+      <button nz-button nzType="text" nzSize="large" type="button" (click)="toggleTheme()">
+        @if (isDark()) {
+          <span nz-icon nzType="sun" nzTheme="outline"></span>
+        } @else {
+          <span nz-icon nzType="moon" nzTheme="outline"></span>
+        }
+      </button>
+      <button nz-button nzType="text" nzSize="large" type="button" class="login-lang">VI</button>
+    </div>
+  </header>
+
+  <div class="login-body">
+    <div class="login-banner">
+      <div class="login-banner__inner">
+        <img src="banner.svg" alt="" class="login-banner__art" />
+        <div class="login-banner__title">Hệ thống quản trị doanh nghiệp</div>
+        <div class="login-banner__desc">
+          Template admin hiện đại — phân quyền, đa ngôn ngữ, theme linh hoạt.
+        </div>
+      </div>
+    </div>
+
+    <div class="login-panel">
+      <div class="login-panel__inner" [attr.data-mode]="formKey()">
+        @if (formMode() === 'login') {
+          <div class="login-intro">
+            <h2>Chào mừng quay lại&nbsp;👏</h2>
+            <p>Vui lòng đăng nhập để tiếp tục sử dụng hệ thống</p>
+          </div>
+
+          <form nz-form nzLayout="vertical" [formGroup]="passwordForm" (ngSubmit)="onPasswordLogin()">
+            <nz-form-item>
+              <nz-form-label nzFor="username" nzRequired>Email</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập email hợp lệ">
+                <input
+                  id="username"
+                  nz-input
+                  size="large"
+                  type="email"
+                  formControlName="username"
+                  placeholder="admin@authentication.local"
+                  autocomplete="username"
+                />
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item>
+              <nz-form-label nzFor="password" nzRequired>Mật khẩu</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập mật khẩu">
+                <input
+                  id="password"
+                  nz-input
+                  size="large"
+                  type="password"
+                  formControlName="password"
+                  placeholder="Vui lòng nhập mật khẩu"
+                  autocomplete="current-password"
+                />
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item>
+              <div class="login-links">
+                <button nz-button nzType="link" type="button" class="!px-0" (click)="setFormMode('codeLogin')">
+                  Đăng nhập bằng mã
+                </button>
+                <button nz-button nzType="link" type="button" class="!px-0" (click)="setFormMode('forgotPassword')">
+                  Quên mật khẩu?
+                </button>
+              </div>
+              <button
+                nz-button
+                nzType="primary"
+                nzSize="large"
+                nzBlock
+                type="submit"
+                [nzLoading]="authStore.loading()"
+              >
+                Đăng nhập
+              </button>
+            </nz-form-item>
+
+            <div class="login-footer-text">
+              Chưa có tài khoản?
+              <button nz-button nzType="link" type="button" class="!px-1" (click)="setFormMode('register')">
+                Đăng ký ngay
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (formMode() === 'codeLogin') {
+          <div class="login-intro">
+            <h2>Đăng nhập bằng mã</h2>
+          </div>
+          <form nz-form nzLayout="vertical" [formGroup]="codeForm" (ngSubmit)="onCodeLogin()">
+            <nz-form-item>
+              <nz-form-label nzRequired>Số điện thoại</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập số điện thoại hợp lệ">
+                <input nz-input size="large" formControlName="phoneNumber" placeholder="Vui lòng nhập số điện thoại" />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired>Mã xác thực</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập mã xác thực">
+                <div class="login-captcha">
+                  <input nz-input size="large" formControlName="captcha" placeholder="Mã xác thực" />
+                  <button nz-button nzSize="large" type="button" [disabled]="captchaCountdown() > 0" (click)="onSendCaptcha()">
+                    @if (captchaCountdown() > 0) {
+                      {{ captchaCountdown() }}s
+                    } @else {
+                      Gửi mã
+                    }
+                  </button>
+                </div>
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <button nz-button nzType="primary" nzSize="large" nzBlock type="submit">Đăng nhập</button>
+            </nz-form-item>
+            <div class="login-footer-text">
+              <button nz-button nzType="link" type="button" (click)="setFormMode('login')">
+                <span nz-icon nzType="left" nzTheme="outline"></span>
+                Quay lại
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (formMode() === 'forgotPassword') {
+          <div class="login-intro">
+            <h2>Quên mật khẩu</h2>
+            <p class="is-small">Nhập email để nhận liên kết đặt lại mật khẩu</p>
+          </div>
+          <form nz-form nzLayout="vertical" [formGroup]="forgotForm" (ngSubmit)="onForgotPassword()">
+            <nz-form-item>
+              <nz-form-label nzRequired>Email</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập email hợp lệ">
+                <input nz-input size="large" type="email" formControlName="email" placeholder="Vui lòng nhập email" />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <button nz-button nzType="primary" nzSize="large" nzBlock type="submit" [disabled]="forgotCountdown() > 0">
+                @if (forgotCountdown() > 0) {
+                  Thử lại sau {{ forgotCountdown() }}s
+                } @else {
+                  Gửi liên kết đặt lại
+                }
+              </button>
+            </nz-form-item>
+            <div class="login-footer-text">
+              <button nz-button nzType="link" type="button" (click)="setFormMode('login')">
+                <span nz-icon nzType="left" nzTheme="outline"></span>
+                Quay lại
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (formMode() === 'register') {
+          <div class="login-intro">
+            <h2>Hello, Welcome to</h2>
+            <h3>{{ appTitle }}</h3>
+          </div>
+          <form nz-form nzLayout="vertical" [formGroup]="registerForm" (ngSubmit)="onRegister()">
+            <nz-form-item>
+              <nz-form-label nzRequired>Tên đăng nhập</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập tên đăng nhập">
+                <input nz-input size="large" formControlName="username" />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired>Mật khẩu</nz-form-label>
+              <nz-form-control nzErrorTip="Vui lòng nhập mật khẩu">
+                <input nz-input size="large" type="password" formControlName="password" />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired>Xác nhận mật khẩu</nz-form-label>
+              <nz-form-control nzErrorTip="Mật khẩu xác nhận không khớp">
+                <input nz-input size="large" type="password" formControlName="confirm" />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <label nz-checkbox formControlName="termsAgreement">
+                <span class="text-xs">
+                  Tôi đồng ý với
+                  <a routerLink="/terms-of-service" target="_blank">Điều khoản</a>
+                  và
+                  <a routerLink="/privacy-policy" target="_blank">Chính sách</a>
+                </span>
+              </label>
+            </nz-form-item>
+            <nz-form-item>
+              <button nz-button nzType="primary" nzSize="large" nzBlock type="submit">Đăng ký</button>
+            </nz-form-item>
+            <div class="login-footer-text">
+              Đã có tài khoản?
+              <button nz-button nzType="link" type="button" class="!px-1" (click)="setFormMode('login')">
+                Đăng nhập
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+
+
+    </div>
+  </div>
+</div>

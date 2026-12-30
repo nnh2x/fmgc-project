@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:8080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__Default": "Host=127.0.0.1;Port=55432;Database=authentication;Username=authentication;Password=authentication_dev_password",
+        "ConnectionStrings__Redis": "127.0.0.1:6379"
+      }
+    }
+  }
+}

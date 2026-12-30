@@ -1,0 +1,57 @@
+# Prefer root compose: authentication/docker-compose.yml (API + FE).
+# This file remains for backend-only / infra usage.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: authentication-postgres
+    environment:
+      POSTGRES_DB: authentication
+      POSTGRES_USER: authentication
+      POSTGRES_PASSWORD: authentication_dev_password
+    ports:
+      - "55432:5432"
+    volumes:
+      - authentication_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentication -d authentication"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: authentication-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - authentication_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: authentication-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=authentication;Username=authentication;Password=authentication_dev_password
+      ConnectionStrings__Redis: redis:6379
+      Security__UseSecureCookies: "false"
+      Jwt__AccessTokenMinutes: "1440"
+      Jwt__RefreshTokenDays: "30"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  authentication_pg_data:
+  authentication_redis_data:

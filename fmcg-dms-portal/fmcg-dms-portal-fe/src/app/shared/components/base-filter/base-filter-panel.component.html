@@ -1,0 +1,181 @@
+<div
+  class="sui-filter"
+  [class.is-open]="open()"
+  [attr.aria-hidden]="!open()"
+>
+  <div class="sui-filter__inner">
+    <div class="sui-filter__grid">
+      @for (field of fields(); track trackField($index, field)) {
+        <div [class]="colClass(field)">
+          <label class="sui-filter__label" [attr.for]="'flt-' + field.key">
+            {{ field.label }}
+            @if (isActive(field.key)) {
+              <span class="sui-filter__dot" aria-hidden="true"></span>
+            }
+          </label>
+
+          @switch (field.type) {
+            @case ('text') {
+              <input
+                nz-input
+                class="sui-filter__control"
+                [id]="'flt-' + field.key"
+                [placeholder]="field.placeholder || field.label"
+                [disabled]="!!field.disabled"
+                [ngModel]="getValue(field.key)"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              />
+            }
+
+            @case ('select') {
+              <nz-select
+                class="sui-filter__control w-full"
+                [nzPlaceHolder]="field.placeholder || field.label"
+                [nzAllowClear]="field.allowClear !== false"
+                [nzDisabled]="!!field.disabled"
+                [ngModel]="getValue(field.key)"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              >
+                @for (opt of field.options || []; track $index) {
+                  <nz-option
+                    [nzValue]="opt.value"
+                    [nzLabel]="opt.label"
+                    [nzDisabled]="!!opt.disabled"
+                  />
+                }
+              </nz-select>
+            }
+
+            @case ('multi-select') {
+              <nz-select
+                class="sui-filter__control w-full"
+                nzMode="multiple"
+                [nzPlaceHolder]="field.placeholder || field.label"
+                [nzAllowClear]="field.allowClear !== false"
+                [nzDisabled]="!!field.disabled"
+                [ngModel]="getValue(field.key) || []"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              >
+                @for (opt of field.options || []; track $index) {
+                  <nz-option
+                    [nzValue]="opt.value"
+                    [nzLabel]="opt.label"
+                    [nzDisabled]="!!opt.disabled"
+                  />
+                }
+              </nz-select>
+            }
+
+            @case ('status') {
+              <nz-select
+                class="sui-filter__control w-full"
+                [nzPlaceHolder]="field.placeholder || 'Trạng thái'"
+                [nzAllowClear]="field.allowClear !== false"
+                [nzDisabled]="!!field.disabled"
+                [ngModel]="getValue(field.key)"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              >
+                @for (opt of field.options || []; track $index) {
+                  <nz-option
+                    [nzValue]="opt.value"
+                    [nzLabel]="opt.label"
+                    [nzDisabled]="!!opt.disabled"
+                  />
+                }
+              </nz-select>
+            }
+
+            @case ('date') {
+              <nz-date-picker
+                class="sui-filter__control w-full"
+                [nzPlaceHolder]="field.placeholder || field.label"
+                [nzAllowClear]="field.allowClear !== false"
+                [nzDisabled]="!!field.disabled"
+                [ngModel]="getValue(field.key)"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              />
+            }
+
+            @case ('date-range') {
+              <nz-range-picker
+                class="sui-filter__control w-full"
+                [nzPlaceHolder]="field.placeholders || ['Từ ngày', 'Đến ngày']"
+                [nzAllowClear]="field.allowClear !== false"
+                [nzDisabled]="!!field.disabled"
+                [ngModel]="getValue(field.key)"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              />
+            }
+
+            @case ('number') {
+              <nz-input-number
+                class="sui-filter__control w-full"
+                [nzPlaceHolder]="field.placeholder || field.label"
+                [nzDisabled]="!!field.disabled"
+                [ngModel]="getValue(field.key)"
+                (ngModelChange)="setValue(field.key, $event, field)"
+              />
+            }
+
+            @case ('number-range') {
+              <div class="sui-filter__range">
+                <nz-input-number
+                  class="sui-filter__control"
+                  [nzPlaceHolder]="field.placeholders?.[0] || 'Min'"
+                  [nzDisabled]="!!field.disabled"
+                  [ngModel]="rangeMin(field.key)"
+                  (ngModelChange)="setRangeMin(field.key, $event)"
+                />
+                <span class="sui-filter__range-sep">–</span>
+                <nz-input-number
+                  class="sui-filter__control"
+                  [nzPlaceHolder]="field.placeholders?.[1] || 'Max'"
+                  [nzDisabled]="!!field.disabled"
+                  [ngModel]="rangeMax(field.key)"
+                  (ngModelChange)="setRangeMax(field.key, $event)"
+                />
+              </div>
+            }
+
+            @case ('custom') {
+              @if (field.customTemplate) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    field.customTemplate;
+                    context: {
+                      $implicit: getValue(field.key),
+                      field: field,
+                      value: getValue(field.key),
+                      setValue: setValue.bind(this, field.key)
+                    }
+                  "
+                />
+              }
+            }
+          }
+        </div>
+      }
+    </div>
+
+    @if (showActions()) {
+      <div class="sui-filter__actions">
+        <div class="sui-filter__actions-left">
+          @if (activeCount() > 0) {
+            <span class="sui-filter__count">{{ activeCount() }} điều kiện</span>
+          }
+        </div>
+        <div class="sui-filter__actions-right">
+          <button nz-button nzType="default" type="button" (click)="onReset()">
+            {{ resetLabel() }}
+          </button>
+          <button nz-button nzType="default" type="button" (click)="onClose()">
+            {{ closeLabel() }}
+          </button>
+          <button nz-button nzType="primary" type="button" (click)="onApply()">
+            {{ applyLabel() }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

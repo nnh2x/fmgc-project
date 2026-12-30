@@ -1,0 +1,158 @@
+<div class="demo">
+  <app-base-breadcrumb
+    [items]="[
+      { label: 'Home', link: '/home', icon: 'home' },
+      { label: 'Shared UI Demo' }
+    ]"
+  />
+
+  <h1 class="demo__title">Shared UI Component Library</h1>
+  <p class="demo__desc">
+    Bộ component chuẩn hóa cho toàn hệ thống — ng-zorro-antd + Design Tokens + OnPush.
+  </p>
+
+  <app-base-alert
+    type="info"
+    message="Import từ @shared/components"
+    description="import { BaseTableComponent, BaseButtonComponent } from '@shared/components';"
+  />
+
+  <!-- Buttons -->
+  <app-base-card title="Buttons" [shadow]="true">
+    <div class="demo-row">
+      <app-base-button type="primary">Primary</app-base-button>
+      <app-base-button>Default</app-base-button>
+      <app-base-button type="dashed">Dashed</app-base-button>
+      <app-base-button type="text">Text</app-base-button>
+      <app-base-button type="link">Link</app-base-button>
+      <app-base-button type="primary" [danger]="true">Danger</app-base-button>
+      <app-base-button type="primary" icon="plus">Thêm mới</app-base-button>
+      <app-base-button type="primary" [loading]="true">Loading</app-base-button>
+      <app-base-button [disabled]="true">Disabled</app-base-button>
+    </div>
+  </app-base-card>
+
+  <!-- Tags & Avatar & Statistic -->
+  <app-base-card title="Tags · Avatar · Statistic">
+    <div class="demo-row">
+      <app-base-tag status="active" />
+      <app-base-tag status="pending" />
+      <app-base-tag status="rejected" />
+      <app-base-tag status="draft" />
+      <app-base-tag label="Custom" color="purple" />
+      <app-base-avatar text="AD" />
+      <app-base-avatar src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" />
+    </div>
+    <app-base-divider />
+    <div class="demo-grid-4">
+      <app-base-statistic title="Users" [value]="102400" icon="user" />
+      <app-base-statistic title="Orders" [value]="13600" icon="shopping-cart" />
+      <app-base-statistic title="Revenue" [value]="9280" prefix="$" icon="dollar" />
+      <app-base-statistic title="Messages" [value]="81212" icon="message" />
+    </div>
+  </app-base-card>
+
+  <!-- Form controls -->
+  <app-base-card title="Form Controls (Reactive Forms + CVA)">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="demo-form">
+      <div class="demo-grid-2">
+        <app-base-form-field label="Username" [required]="true" hint="Tối thiểu 3 ký tự">
+          <app-base-input formControlName="username" placeholder="Nhập username" prefixIcon="user" />
+        </app-base-form-field>
+
+        <app-base-form-field label="Vai trò" [required]="true">
+          <app-base-select formControlName="role" [options]="selectOptions" placeholder="Chọn vai trò" />
+        </app-base-form-field>
+
+        <app-base-form-field label="Ngày sinh">
+          <app-base-date-picker formControlName="birthday" />
+        </app-base-form-field>
+
+        <app-base-form-field label="Theme">
+          <app-base-radio formControlName="theme" [options]="radioOptions" [buttonStyle]="true" />
+        </app-base-form-field>
+      </div>
+
+      <app-base-form-field label="Bio">
+        <app-base-textarea formControlName="bio" [rows]="3" [maxLength]="200" [showCount]="true" />
+      </app-base-form-field>
+
+      <div class="demo-row">
+        <app-base-switch formControlName="active" checkedText="ON" unCheckedText="OFF" />
+        <span>Active</span>
+        <app-base-checkbox formControlName="agree" label="Tôi đồng ý điều khoản" />
+      </div>
+
+      <div class="demo-row">
+        <app-base-button type="primary" htmlType="submit">Submit</app-base-button>
+        <app-base-button htmlType="button" (clicked)="form.reset()">Reset</app-base-button>
+      </div>
+    </form>
+  </app-base-card>
+
+  <!-- Table -->
+  <app-base-card title="Base Table">
+    <ng-template #statusTpl let-row>
+      <app-base-tag [status]="row.status" />
+    </ng-template>
+    <ng-template #actionTpl let-row>
+      <div style="display:inline-flex;gap:2px;align-items:center">
+        <app-base-button type="text" icon="eye" [iconOnly]="true" tooltip="Xem" />
+        <app-base-button type="text" icon="edit" [iconOnly]="true" tooltip="Sửa" />
+        <app-base-popconfirm title="Xóa bản ghi này?" [danger]="true">
+          <app-base-button type="text" icon="delete" [iconOnly]="true" [danger]="true" tooltip="Xóa" />
+        </app-base-popconfirm>
+      </div>
+    </ng-template>
+
+    <app-base-table
+      [columns]="columns"
+      [data]="tableData"
+      [loading]="loadingDemo()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [total]="tableData.length"
+      [frontPagination]="true"
+      [selectable]="true"
+      [autoHeight]="false"
+      (pageChange)="onPageChange($event)"
+    />
+    <div class="demo-row mt-3">
+      <app-base-button (clicked)="toggleLoading()">Toggle loading</app-base-button>
+    </div>
+  </app-base-card>
+
+  <!-- Modal / Drawer -->
+  <app-base-card title="Modal · Drawer · Loading · Empty">
+    <div class="demo-row">
+      <app-base-button type="primary" (clicked)="modalOpen.set(true)">Open Modal</app-base-button>
+      <app-base-button (clicked)="drawerOpen.set(true)">Open Drawer</app-base-button>
+    </div>
+
+    <app-base-divider>Empty & Skeleton</app-base-divider>
+    <div class="demo-grid-2">
+      <app-base-empty message="Chưa có dữ liệu" description="Hãy thêm bản ghi mới" actionLabel="Thêm mới" />
+      <app-base-skeleton [rows]="4" [avatar]="true" />
+    </div>
+
+    <app-base-divider>Overlay loading</app-base-divider>
+    <app-base-loading mode="overlay" [loading]="loadingDemo()">
+      <div class="demo-box">Nội dung bên dưới overlay loading</div>
+    </app-base-loading>
+  </app-base-card>
+
+  <app-base-modal [(open)]="modalOpen" title="Xác nhận hành động" (confirmed)="modalOpen.set(false)">
+    <p>Đây là Base Modal dùng chung. Có thể nhúng form hoặc nội dung bất kỳ.</p>
+  </app-base-modal>
+
+  <app-base-drawer [(open)]="drawerOpen" title="Base Drawer" [width]="400">
+    <p>Drawer content — dùng cho filter, form chi tiết, settings panel...</p>
+  </app-base-drawer>
+
+  <app-base-pagination
+    [(pageIndex)]="pageIndex"
+    [(pageSize)]="pageSize"
+    [total]="tableData.length"
+    (pageChange)="onPageChange($event)"
+  />
+</div>

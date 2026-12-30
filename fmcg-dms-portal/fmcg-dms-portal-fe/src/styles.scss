@@ -1,0 +1,390 @@
+@use 'styles/variables' as *;
+@use 'app/shared/styles/design-tokens';
+
+@layer theme, base, antd, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --breakpoint-xs: 480px;
+  --breakpoint-sm: 576px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 992px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1600px;
+
+  --animate-bounce-in-down-out-up: bounce-in-down-out-up 4s ease-in-out 0ms infinite;
+
+  @keyframes bounce-in-down-out-up {
+    0% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* ===== Full viewport shell ===== */
+html,
+body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+html {
+  font-size: var(--app-font-size, 14px) !important;
+  font-family: var(--app-font-family, #{$font-family}) !important;
+}
+
+body {
+  font-family: var(--app-font-family, var(--font-family, #{$font-family})) !important;
+  font-size: var(--app-font-size, 14px) !important;
+  font-weight: var(--app-font-weight, 400) !important;
+  color: var(--color-text-primary, #{$color-text});
+  background: var(--color-background, #{$color-bg-layout});
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+app-root {
+  display: block;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/*
+ * Routed views under layout — full-height flex chain (global; not component-budgeted).
+ * Layout shell styles stay in layout.component.scss.
+ */
+.layout-content__inner > router-outlet {
+  display: none;
+}
+
+.layout-content__inner > *:not(router-outlet) {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.layout-content__inner {
+  app-page-container,
+  .page-container,
+  .page-container__body,
+  app-base-table,
+  .sui-table {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+  }
+
+  app-page-container,
+  .page-container {
+    height: 100%;
+    overflow: hidden;
+    gap: 12px;
+  }
+
+  app-page-header {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sui-table__toolbar,
+  .sui-table__footer {
+    flex: 0 0 auto;
+  }
+
+  .sui-table__body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* Dashboard / long pages opt out via scroll host class */
+.layout-content__inner > *.page-container-host--scroll,
+.layout-content__inner > *:has(> .page-container--scroll) {
+  overflow: auto;
+  height: auto;
+  min-height: 100%;
+  display: block;
+}
+
+/*
+ * Force Ant Design components to follow app typography.
+ * ng-zorro static CSS hardcodes 14px — override via cascade.
+ */
+.ant-btn,
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select,
+.ant-select-item,
+.ant-select-selection-item,
+.ant-select-selection-placeholder,
+.ant-select-item-option-content,
+.ant-picker,
+.ant-picker-input > input,
+.ant-table,
+.ant-table-thead > tr > th,
+.ant-table-tbody > tr > td,
+.ant-table-cell,
+.ant-menu,
+.ant-menu-item,
+.ant-menu-submenu-title,
+.ant-dropdown-menu,
+.ant-dropdown-menu-item,
+.ant-drawer,
+.ant-drawer-title,
+.ant-drawer-body,
+.ant-modal,
+.ant-modal-title,
+.ant-modal-body,
+.ant-modal-confirm-title,
+.ant-modal-confirm-content,
+.ant-form,
+.ant-form-item,
+.ant-form-item-label > label,
+.ant-pagination,
+.ant-pagination-item,
+.ant-pagination-options,
+.ant-tag,
+.ant-badge,
+.ant-tabs,
+.ant-tabs-tab,
+.ant-card,
+.ant-card-head,
+.ant-card-head-title,
+.ant-card-body,
+.ant-empty,
+.ant-empty-description,
+.ant-statistic,
+.ant-statistic-title,
+.ant-statistic-content,
+.ant-breadcrumb,
+.ant-tooltip,
+.ant-message,
+.ant-notification,
+.ant-radio-button-wrapper,
+.ant-checkbox-wrapper,
+.ant-switch,
+.ant-divider,
+.ant-typography,
+h1, h2, h3, h4, h5, h6, p, span, a, label, li, td, th, button, input, textarea, select {
+  font-family: var(--app-font-family, inherit) !important;
+}
+
+.ant-btn,
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select,
+.ant-select-item,
+.ant-select-selection-item,
+.ant-select-selection-placeholder,
+.ant-picker,
+.ant-picker-input > input,
+.ant-table,
+.ant-table-thead > tr > th,
+.ant-table-tbody > tr > td,
+.ant-menu,
+.ant-menu-item,
+.ant-menu-submenu-title,
+.ant-dropdown-menu-item,
+.ant-drawer-body,
+.ant-modal-body,
+.ant-form-item,
+.ant-form-item-label > label,
+.ant-pagination,
+.ant-pagination-item,
+.ant-tag,
+.ant-tabs-tab,
+.ant-card-body,
+.ant-empty-description,
+.ant-breadcrumb,
+.ant-radio-button-wrapper,
+.ant-checkbox-wrapper {
+  font-size: var(--app-font-size, 14px) !important;
+}
+
+.ant-btn,
+.ant-menu-item,
+.ant-menu-submenu-title,
+.ant-tabs-tab,
+.ant-form-item-label > label {
+  font-weight: var(--app-font-weight, 400) !important;
+}
+
+/* Titles scale relative to base */
+.ant-drawer-title,
+.ant-modal-title,
+.ant-card-head-title {
+  font-size: calc(var(--app-font-size, 14px) * 1.15) !important;
+  font-weight: 600 !important;
+  color: var(--color-text-primary, #172033);
+}
+
+/* Page title kept at design-system size (22px), not forced by ant override */
+.page-header__title {
+  font-size: var(--font-size-2xl, 22px) !important;
+  font-weight: 600 !important;
+  color: var(--color-text-primary, #172033) !important;
+}
+
+.ant-statistic-content {
+  font-size: calc(var(--app-font-size, 14px) * 1.75) !important;
+}
+
+/* Compact control height (Enterprise SaaS) */
+.ant-btn:not(.ant-btn-sm):not(.ant-btn-lg):not(.ant-btn-icon-only) {
+  height: var(--control-height, 36px);
+  padding-inline: 14px;
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-picker,
+.ant-input-number,
+.ant-select-single:not(.ant-select-customize-input) .ant-select-selector {
+  height: var(--control-height, 36px) !important;
+  border-radius: var(--radius-md, 6px) !important;
+  border-color: var(--color-border, #e7ebf1) !important;
+}
+
+.ant-input-affix-wrapper .ant-input {
+  height: auto !important;
+}
+
+.ant-select-single .ant-select-selector {
+  display: flex !important;
+  align-items: center !important;
+}
+
+// Dynamic primary color for Ant Design buttons/links
+.ant-btn-primary:not(:disabled) {
+  background-color: var(--primary-color, #{$color-primary}) !important;
+  border-color: var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-btn-primary:not(:disabled):hover {
+  background-color: var(--ant-color-primary-hover, #{$color-primary}) !important;
+  border-color: var(--ant-color-primary-hover, #{$color-primary}) !important;
+}
+
+.ant-btn-link {
+  color: var(--primary-color, #{$color-primary});
+}
+
+.ant-switch-checked {
+  background: var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-slider .ant-slider-track {
+  background-color: var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-slider .ant-slider-handle::after {
+  box-shadow: 0 0 0 2px var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-menu-light .ant-menu-item-selected {
+  color: var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+  border-color: var(--primary-color, #{$color-primary}) !important;
+  color: var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled)::before {
+  background-color: var(--primary-color, #{$color-primary}) !important;
+}
+
+.ant-badge-count {
+  background: var(--primary-color, #{$color-primary});
+}
+
+.ant-btn,
+.ant-input,
+.ant-card,
+.ant-select-selector,
+.ant-modal-content,
+.ant-drawer-content {
+  border-radius: var(--ant-border-radius, 6px) !important;
+}
+
+/* Column resize drag state (Base Table) */
+body.sui-col-resizing,
+body.sui-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Token utility classes */
+.text-colorText {
+  color: $color-text;
+
+  .dark & {
+    color: $color-text-dark;
+  }
+}
+
+.text-colorTextSecondary {
+  color: $color-text-secondary;
+
+  .dark & {
+    color: $color-text-secondary-dark;
+  }
+}
+
+.text-colorTextTertiary {
+  color: $color-text-tertiary;
+
+  .dark & {
+    color: $color-text-tertiary-dark;
+  }
+}
+
+.login-banner-bg {
+  background-image: radial-gradient(#ffffff, $color-primary-bg);
+
+  .dark & {
+    background-image: radial-gradient($color-bg-dark, rgba(22, 119, 255, 0.15));
+  }
+}
+
+.login-form-enter {
+  animation: login-slide-in 0.3s ease;
+}
+
+@keyframes login-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

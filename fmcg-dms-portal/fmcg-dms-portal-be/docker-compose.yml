@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fmcg-dms-postgres
+    environment:
+      POSTGRES_DB: fmcg_dms
+      POSTGRES_USER: fmcg_dms
+      POSTGRES_PASSWORD: fmcg_dms_dev_password
+    ports:
+      - "55433:5432"
+    volumes:
+      - fmcg_dms_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fmcg_dms -d fmcg_dms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: fmcg-dms-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - fmcg_dms_redis_data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: fmcg-dms-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8081
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=fmcg_dms;Username=fmcg_dms;Password=fmcg_dms_dev_password
+      AuthenticationService__BaseUrl: http://host.docker.internal:8080
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  fmcg_dms_pg_data:
+  fmcg_dms_redis_data:

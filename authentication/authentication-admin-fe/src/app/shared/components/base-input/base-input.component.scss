@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.sui-input-count {
+  margin-top: 4px;
+  text-align: right;
+  font-size: var(--sui-font-size-xs, 12px);
+  color: var(--sui-color-text-tertiary, rgba(0, 0, 0, 0.45));
+}

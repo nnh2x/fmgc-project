@@ -1,0 +1,25 @@
+<app-page-container>
+  <app-page-header title="Audit logs" [breadcrumbs]="breadcrumbs" />
+
+  <app-base-table
+    tableTitle="Nhật ký bảo mật"
+    [columns]="columns()"
+    [data]="rows()"
+    [loading]="loading()"
+    [total]="total()"
+    [pageIndex]="page()"
+    [pageSize]="pageSize()"
+    [frontPagination]="false"
+    [autoHeight]="true"
+    [showSearch]="true"
+    searchPlaceholder="Lọc theo action..."
+    [searchValue]="searchKeyword()"
+    [showRefresh]="true"
+    settingsStorageKey="table-settings:audit-logs"
+    emptyText="Chưa có audit log"
+    (searchChange)="onSearchChange($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageChange({ pageIndex: 1, pageSize: $event })"
+    (refresh)="load()"
+  />
+</app-page-container>

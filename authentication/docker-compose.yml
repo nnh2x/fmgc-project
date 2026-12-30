@@ -1,0 +1,82 @@
+# Full local Auth stack: Postgres + Redis + API + Admin FE (nginx)
+# Usage:
+#   cd authentication && docker compose up -d --build
+# Open: http://localhost:4200
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: authentication-postgres
+    environment:
+      POSTGRES_DB: authentication
+      POSTGRES_USER: authentication
+      POSTGRES_PASSWORD: authentication_dev_password
+    ports:
+      - "55432:5432"
+    volumes:
+      - authentication_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentication -d authentication"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: authentication-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - authentication_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./authentication-admin-be
+      dockerfile: docker/Dockerfile
+    container_name: authentication-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=authentication;Username=authentication;Password=authentication_dev_password
+      ConnectionStrings__Redis: redis:6379
+      Security__UseSecureCookies: "false"
+      # long-lived tokens for local docker
+      Jwt__AccessTokenMinutes: "1440"
+      Jwt__RefreshTokenDays: "30"
+      Security__SessionDays: "30"
+      Cors__Origins__0: http://localhost:4200
+      Cors__Origins__1: http://127.0.0.1:4200
+      Cors__Origins__2: http://localhost:4300
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # aspnet image has no curl/wget; hit TCP port instead
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+
+  fe:
+    build:
+      context: ./authentication-admin-fe
+      dockerfile: docker/Dockerfile
+    container_name: authentication-fe
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
+volumes:
+  authentication_pg_data:
+  authentication_redis_data:

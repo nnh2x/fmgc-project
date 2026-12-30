@@ -1,0 +1,42 @@
+// SCSS mirrors of design tokens (for mixins / compile-time)
+$color-primary: #2563eb;
+$color-primary-hover: #1d4ed8;
+$color-primary-bg: #eff6ff;
+$color-primary-border: #bfdbfe;
+
+$color-text: #172033;
+$color-text-secondary: #667085;
+$color-text-tertiary: #98a2b3;
+$color-text-quaternary: #c0c5ce;
+
+$color-text-dark: rgba(255, 255, 255, 0.9);
+$color-text-secondary-dark: rgba(255, 255, 255, 0.65);
+$color-text-tertiary-dark: rgba(255, 255, 255, 0.45);
+
+$color-border: #e7ebf1;
+$color-bg-layout: #f6f8fb;
+$color-bg-container: #ffffff;
+$color-bg-elevated: #ffffff;
+$color-bg-dark: #141a24;
+$color-hover: #f1f5f9;
+
+$header-height: 56px;
+$footer-height: 0;
+$tabbar-height: 40px;
+$sider-trigger-height: 40px;
+$sidebar-width: 220px;
+$sidebar-collapsed-width: 64px;
+
+$border-radius: 8px;
+$border-radius-sm: 6px;
+
+$font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+  sans-serif;
+
+$transition-fast: 0.15s cubic-bezier(0.2, 0, 0, 1);
+
+$screen-sm: 576px;
+$screen-md: 768px;
+$screen-lg: 992px;
+$screen-xl: 1200px;
+$screen-xxl: 1600px;

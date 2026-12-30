@@ -1,0 +1,11 @@
+@FmcgDms.Api_HostAddress = http://localhost:5165
+
+GET {{FmcgDms.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{FmcgDms.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

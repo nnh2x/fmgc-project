@@ -1,0 +1,47 @@
+@if (prefixIcon() || suffixIcon() || clearable() || showCount()) {
+  <nz-input-wrapper
+    [nzAllowClear]="clearable()"
+    [nzShowCount]="showCount() && !!maxLength()"
+    [nzCount]="maxLength() ? { max: maxLength()! } : undefined"
+  >
+    @if (prefixIcon()) {
+      <span nzInputPrefix>
+        <span nz-icon [nzType]="prefixIcon()!" nzTheme="outline"></span>
+      </span>
+    }
+    <input
+      nz-input
+      [type]="type()"
+      [nzSize]="size()"
+      [nzStatus]="resolvedStatus"
+      [placeholder]="placeholder()"
+      [disabled]="disabled"
+      [readOnly]="readonly()"
+      [attr.maxlength]="maxLength()"
+      [ngModel]="value"
+      (ngModelChange)="onModelChange($event)"
+      (blur)="onBlur()"
+      (keyup.enter)="onEnter()"
+    />
+    @if (suffixIcon()) {
+      <span nzInputSuffix>
+        <span nz-icon [nzType]="suffixIcon()!" nzTheme="outline"></span>
+      </span>
+    }
+  </nz-input-wrapper>
+} @else {
+  <input
+    nz-input
+    [type]="type()"
+    [nzSize]="size()"
+    [nzStatus]="resolvedStatus"
+    [placeholder]="placeholder()"
+    [disabled]="disabled"
+    [readOnly]="readonly()"
+    [attr.maxlength]="maxLength()"
+    [ngModel]="value"
+    (ngModelChange)="onModelChange($event)"
+    (blur)="onBlur()"
+    (keyup.enter)="onEnter()"
+  />
+}
