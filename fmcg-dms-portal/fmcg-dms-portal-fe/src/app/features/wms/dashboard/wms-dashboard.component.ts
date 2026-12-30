@@ -21,7 +21,7 @@ interface Dash {
   imports: [CommonModule, PageContainerComponent, PageHeaderComponent, BaseButtonComponent],
   template: `
     <app-page-container>
-      <app-page-header title="WMS Dashboard" description="Ops overview" [breadcrumbs]="[{ label: 'WMS' }, { label: 'Dashboard' }]">
+      <app-page-header title="WMS Dashboard" [breadcrumbs]="[{ label: 'WMS' }, { label: 'Dashboard' }]">
         <div actions><app-base-button type="default" icon="reload" (click)="load()">Refresh</app-base-button></div>
       </app-page-header>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">

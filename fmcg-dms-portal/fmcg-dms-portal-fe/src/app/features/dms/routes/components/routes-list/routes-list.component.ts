@@ -54,12 +54,20 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
   readonly editingId = signal<string | null>(null);
   private readonly actionTpl = viewChild<TemplateRef<{ row: Route }>>('actionTpl');
 
+  readonly selectedDistId = signal<string>('');
+
   readonly columns = signal<BaseTableColumn<Route>[]>([
     { key: 'code', title: 'Mã', dataIndex: 'code', width: 120 },
     { key: 'name', title: 'Tên tuyến', dataIndex: 'name' },
     { key: 'distributorId', title: 'NPP', width: 200, render: (r: any) => this.rel.distributor(r.distributorId, r.distributorName) },
     { key: 'regionCode', title: 'Vùng', dataIndex: 'regionCode', width: 100 },
-    { key: 'outletIds', title: 'Outlets', width: 80, render: (r) => String(r.outletIds?.length ?? 0) },
+    {
+      key: 'outletIds',
+      title: 'Outlets',
+      width: 220,
+      ellipsis: true,
+      render: (r) => this.formatOutletCodes(r.outletIds),
+    },
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -68,8 +76,29 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
     name: ['', Validators.required],
     regionCode: [''],
     assignedSalesRepUserId: [''],
-    outletIdsText: [''],
+    outletIds: [[] as string[]],
   });
+
+  /** Outlets filtered by selected NPP — label = code — name */
+  outletSelectOptions() {
+    return this.rel.outletOptionsFor(this.selectedDistId() || this.form.getRawValue().distributorId);
+  }
+
+  onDistributorPicked(id: unknown): void {
+    const v = id == null ? '' : String(id);
+    this.selectedDistId.set(v);
+    this.form.patchValue({ outletIds: [] });
+  }
+
+  formatOutletCodes(ids?: string[] | null): string {
+    if (!ids?.length) return '—';
+    const labels = ids.map((id) => {
+      const opt = this.rel.outlets().find((o) => o.id === id);
+      return opt?.code || opt?.label || this.rel.outlet(id);
+    });
+    const head = labels.slice(0, 3).join(', ');
+    return labels.length > 3 ? `${head} (+${labels.length - 3})` : head;
+  }
 
   ngOnInit(): void {
     void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
@@ -85,13 +114,17 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
     ]);
   }
 
-  private parseOutlets(text: string): string[] {
-    return text.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
-  }
-
   openCreate(): void {
     this.editingId.set(null);
-    this.form.reset({ distributorId: '', code: '', name: '', regionCode: '', assignedSalesRepUserId: '', outletIdsText: '' });
+    this.selectedDistId.set('');
+    this.form.reset({
+      distributorId: '',
+      code: '',
+      name: '',
+      regionCode: '',
+      assignedSalesRepUserId: '',
+      outletIds: [],
+    });
     this.form.controls.code.enable();
     this.form.controls.distributorId.enable();
     this.drawerOpen.set(true);
@@ -99,13 +132,14 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
 
   openEdit(row: Route): void {
     this.editingId.set(row.id);
+    this.selectedDistId.set(row.distributorId || '');
     this.form.reset({
       distributorId: row.distributorId || '',
       code: row.code || '',
       name: row.name || '',
       regionCode: row.regionCode || '',
       assignedSalesRepUserId: row.assignedSalesRepUserId || '',
-      outletIdsText: (row.outletIds || []).join(', '),
+      outletIds: [...(row.outletIds || [])],
     });
     this.form.controls.code.disable();
     this.form.controls.distributorId.disable();
@@ -113,9 +147,12 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
   }
 
   submit(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const v = this.form.getRawValue();
-    const outletIds = this.parseOutlets(v.outletIdsText || '');
+    const outletIds = Array.isArray(v.outletIds) ? v.outletIds.filter(Boolean) : [];
     const id = this.editingId();
     if (id) {
       this.store.update({

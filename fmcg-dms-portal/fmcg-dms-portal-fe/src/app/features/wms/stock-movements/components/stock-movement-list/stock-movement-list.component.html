@@ -1,9 +1,8 @@
 <app-page-container>
   <app-page-header
-    title="Biến động tồn"
-    description="Lịch sử GR / transfer / adjust / cycle — WMS-T-004"
-    [breadcrumbs]="[{ label: 'WMS' }, { label: 'Movements' }]"
-  >
+ title="Biến động tồn"
+ [breadcrumbs]="[{ label: 'WMS' }, { label: 'Movements' }]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
     </div>

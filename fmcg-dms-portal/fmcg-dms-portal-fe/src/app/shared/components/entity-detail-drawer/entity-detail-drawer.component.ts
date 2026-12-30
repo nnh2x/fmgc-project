@@ -282,6 +282,21 @@ export class EntityDetailDrawerComponent {
       if (key === 'id') continue; // show id last optional
 
       const label = LABEL_MAP[key] || this.humanize(key);
+      // outletIds → show codes instead of raw UUID array
+      if (key === 'outletIds' && Array.isArray(val)) {
+        const labels = (val as unknown[]).map((id) => {
+          const s = String(id);
+          const opt = this.rel.outlets().find((o) => o.id === s);
+          return opt?.code || opt?.label || this.rel.outlet(s);
+        });
+        out.push({
+          key,
+          label,
+          value: labels.length ? labels.join(', ') : '—',
+          raw: val,
+        });
+        continue;
+      }
       if (Array.isArray(val) || (typeof val === 'object' && val !== null)) {
         out.push({ key, label, value: '', raw: val, isJson: true });
         continue;

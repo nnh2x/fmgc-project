@@ -1,9 +1,8 @@
 <app-page-container>
   <app-page-header
-    title="Viếng thăm"
-    description="Field day: tạo → check-in → complete (DMS-T-001)"
-    [breadcrumbs]="[{ label: 'DMS' }, { label: 'Viếng thăm' }]"
-  >
+ title="Viếng thăm"
+ [breadcrumbs]="[{ label: 'DMS' }, { label: 'Viếng thăm' }]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>

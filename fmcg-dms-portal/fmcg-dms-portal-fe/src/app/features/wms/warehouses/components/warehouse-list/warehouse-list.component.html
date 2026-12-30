@@ -1,12 +1,11 @@
 <app-page-container>
   <app-page-header
-    title="Kho hàng"
-    description="Danh mục kho vật lý (WMS)"
-    [breadcrumbs]="[
-      { label: 'WMS', link: '/wms/warehouses' },
-      { label: 'Kho hàng' }
-    ]"
-  >
+ title="Kho hàng"
+ [breadcrumbs]="[
+ { label: 'WMS', link: '/wms/warehouses' },
+ { label: 'Kho hàng' }
+ ]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>

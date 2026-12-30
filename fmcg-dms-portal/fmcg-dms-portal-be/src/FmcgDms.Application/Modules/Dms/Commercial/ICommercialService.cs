@@ -39,6 +39,7 @@ public interface ICommercialService
     Task<SalesTargetDto> CreateTargetAsync(CreateSalesTargetRequest request, CancellationToken ct = default);
     Task<SalesTargetDto> SetTargetActualAsync(Guid id, SetActualRequest request, CancellationToken ct = default);
     Task<CreditLimitDto?> GetCreditAsync(Guid distributorId, CancellationToken ct = default);
+    Task<PagedResult<CreditLimitDto>> ListCreditsAsync(Guid? distributorId, int page, int pageSize, CancellationToken ct = default);
     Task<CreditLimitDto> UpsertCreditAsync(UpsertCreditRequest request, CancellationToken ct = default);
     Task<PagedResult<ReturnDto>> ListReturnsAsync(Guid? distributorId, int page, int pageSize, CancellationToken ct = default);
     Task<ReturnDto> CreateReturnAsync(CreateReturnRequest request, CancellationToken ct = default);

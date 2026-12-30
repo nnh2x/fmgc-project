@@ -1,9 +1,8 @@
 <app-page-container>
   <app-page-header
-    title="Khuyến mãi"
-    description="Tạo + Activate — TM-T-003"
-    [breadcrumbs]="[{ label: 'Trade Marketing' }, { label: 'Khuyến mãi' }]"
-  >
+ title="Khuyến mãi"
+ [breadcrumbs]="[{ label: 'Trade Marketing' }, { label: 'Khuyến mãi' }]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>

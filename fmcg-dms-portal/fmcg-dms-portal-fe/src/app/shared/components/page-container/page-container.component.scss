@@ -26,6 +26,9 @@
   height: 100%;
   gap: 12px;
   overflow: hidden;
+  /* soft page canvas — table cards sit on top */
+  background: transparent;
+  padding: 0 2px 2px;
 
   &--scroll {
     height: auto;

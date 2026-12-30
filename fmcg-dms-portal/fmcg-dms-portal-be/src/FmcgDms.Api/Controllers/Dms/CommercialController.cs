@@ -41,6 +41,12 @@ public sealed class CommercialController(ICommercialService service) : Controlle
     public async Task<ActionResult<ApiResponse<SalesTargetDto>>> SetActual(Guid id, [FromBody] SetActualRequest request, CancellationToken ct)
         => Ok(ApiResponse<SalesTargetDto>.Ok(await service.SetTargetActualAsync(id, request, ct)));
 
+    [HttpGet("credit")]
+    [RequirePermission("DMS.CREDIT.VIEW", "DMS.CREDIT.MANAGE")]
+    public async Task<ActionResult<ApiResponse<PagedResult<CreditLimitDto>>>> ListCredits(
+        [FromQuery] Guid? distributorId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<CreditLimitDto>>.Ok(await service.ListCreditsAsync(distributorId, page, pageSize, ct)));
+
     [HttpGet("credit/{distributorId:guid}")]
     [RequirePermission("DMS.CREDIT.VIEW", "DMS.CREDIT.MANAGE")]
     public async Task<ActionResult<ApiResponse<CreditLimitDto?>>> GetCredit(Guid distributorId, CancellationToken ct)

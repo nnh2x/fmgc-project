@@ -33,7 +33,6 @@ interface TransportShipment {
     <app-page-container>
       <app-page-header
         title="TMS — Vận đơn"
-        description="Transport Management (tách khỏi Trade Marketing)"
         [breadcrumbs]="[{ label: 'TMS (Vận tải)' }, { label: 'Vận đơn' }]"
       >
         <div actions>

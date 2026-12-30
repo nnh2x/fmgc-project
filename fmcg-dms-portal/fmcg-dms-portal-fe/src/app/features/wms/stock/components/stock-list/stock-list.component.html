@@ -1,12 +1,11 @@
 <app-page-container>
   <app-page-header
-    title="Tồn kho"
-    description="Tồn kho theo kho / SKU (WMS)"
-    [breadcrumbs]="[
-      { label: 'WMS', link: '/wms/stock' },
-      { label: 'Tồn kho' }
-    ]"
-  >
+ title="Tồn kho"
+ [breadcrumbs]="[
+ { label: 'WMS', link: '/wms/stock' },
+ { label: 'Tồn kho' }
+ ]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>

@@ -30,7 +30,6 @@ interface Carrier {
     <app-page-container>
       <app-page-header
         title="Hãng vận chuyển"
-        description="Danh mục carrier — TMS Transport"
         [breadcrumbs]="[{ label: 'TMS (Vận tải)' }, { label: 'Carriers' }]"
       >
         <div actions>

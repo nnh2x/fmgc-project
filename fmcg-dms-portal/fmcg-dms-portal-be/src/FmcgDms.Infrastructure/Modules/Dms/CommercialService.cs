@@ -105,7 +105,31 @@ public sealed class CommercialService(
         await scopes.EnsureDistributorAccessAsync(distributorId, ct);
         var c = await db.CreditLimits.AsNoTracking()
             .FirstOrDefaultAsync(x => x.TenantId == tenantId && x.DistributorId == distributorId, ct);
-        return c is null ? null : MapCredit(c);
+        if (c is null) return null;
+        var d = await DistLabels(tenantId, new Guid?[] { distributorId }, ct);
+        return MapCredit(c, d);
+    }
+
+    public async Task<PagedResult<CreditLimitDto>> ListCreditsAsync(Guid? distributorId, int page, int pageSize, CancellationToken ct = default)
+    {
+        guard.RequirePermission("DMS.CREDIT.VIEW", "DMS.CREDIT.MANAGE", DmsPermissionCatalog.ReportView);
+        var tenantId = guard.RequireTenantId();
+        var scope = await scopes.GetEffectiveScopesAsync(ct);
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+        var q = db.CreditLimits.AsNoTracking().Where(x => x.TenantId == tenantId);
+        if (distributorId.HasValue) q = q.Where(x => x.DistributorId == distributorId);
+        if (!scope.IsUnrestricted && scope.DistributorIds.Count > 0)
+            q = q.Where(x => scope.DistributorIds.Contains(x.DistributorId));
+        var total = await q.LongCountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var dLabels = await DistLabels(tenantId, items.Select(x => (Guid?)x.DistributorId), ct);
+        return new PagedResult<CreditLimitDto>
+        {
+            Items = items.Select(x => MapCredit(x, dLabels)).ToList(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = total,
+        };
     }
 
     public async Task<CreditLimitDto> UpsertCreditAsync(UpsertCreditRequest request, CancellationToken ct = default)
@@ -134,7 +158,8 @@ public sealed class CommercialService(
         }
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync("credit.upsert", "CreditLimit", c.Id.ToString(), new { c.LimitAmount }, ct);
-        return MapCredit(c);
+        var d = await DistLabels(tenantId, new Guid?[] { c.DistributorId }, ct);
+        return MapCredit(c, d);
     }
 
     public async Task<PagedResult<ReturnDto>> ListReturnsAsync(Guid? distributorId, int page, int pageSize, CancellationToken ct = default)

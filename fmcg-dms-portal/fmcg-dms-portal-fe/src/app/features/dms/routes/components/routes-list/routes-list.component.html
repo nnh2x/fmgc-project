@@ -1,5 +1,5 @@
 <app-page-container>
-  <app-page-header title="Tuyến BH" description="Route + gán outlet (CSV ids) — DMS-T-005" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Tuyến' }]">
+  <app-page-header title="Tuyến BH" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Tuyến' }]">
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
@@ -17,7 +17,12 @@
     <nz-form-item>
       <nz-form-label nzRequired>Nhà phân phối (NPP)</nz-form-label>
       <nz-form-control>
-        <app-base-select formControlName="distributorId" [options]="rel.distributorOptions()" placeholder="Chọn Nhà phân phối (NPP)" />
+        <app-base-select
+          formControlName="distributorId"
+          [options]="rel.distributorOptions()"
+          placeholder="Chọn Nhà phân phối (NPP)"
+          (selectionChange)="onDistributorPicked($event)"
+        />
       </nz-form-control>
     </nz-form-item>
     <nz-form-item><nz-form-label nzRequired>Code</nz-form-label><nz-form-control><input nz-input formControlName="code" /></nz-form-control></nz-form-item>
@@ -29,7 +34,18 @@
         <app-base-select formControlName="assignedSalesRepUserId" [options]="rel.userOptions()" placeholder="Chọn Sales rep" />
       </nz-form-control>
     </nz-form-item>
-    <nz-form-item><nz-form-label>Outlet Ids (comma-separated)</nz-form-label><nz-form-control><input nz-input formControlName="outletIdsText" placeholder="uuid1, uuid2" /></nz-form-control></nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Điểm bán (Outlet)</nz-form-label>
+      <nz-form-control>
+        <app-base-select
+          formControlName="outletIds"
+          mode="multiple"
+          [options]="outletSelectOptions()"
+          placeholder="Chọn outlet theo mã"
+          [maxTagCount]="4"
+        />
+      </nz-form-control>
+    </nz-form-item>
   </form>
   <div footer style="display:flex;gap:8px;justify-content:flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>

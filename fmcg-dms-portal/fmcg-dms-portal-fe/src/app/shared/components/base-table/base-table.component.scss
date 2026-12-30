@@ -403,12 +403,29 @@
   }
 
   .ant-empty {
-    margin: 32px 0;
+    margin: 28px 0 36px;
+    padding: 8px 16px;
+  }
+
+  .ant-empty-image {
+    height: 72px !important;
+    opacity: 0.85;
+  }
+
+  .ant-empty-image svg {
+    width: 72px !important;
+    height: 72px !important;
   }
 
   .ant-empty-description {
     color: var(--bt-muted);
     font-size: 13px;
+  }
+
+  /* Empty body: avoid giant blank white stretch looking broken */
+  .ant-table-placeholder > .ant-table-cell {
+    background: color-mix(in srgb, var(--bt-surface) 94%, var(--bt-muted) 3%) !important;
+    border-bottom: none !important;
   }
 
   .ant-checkbox-wrapper {

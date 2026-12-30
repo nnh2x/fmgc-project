@@ -13,57 +13,85 @@ interface State {
   pageSize: number;
   loading: boolean;
   error: string | null;
-  lookupDistributorId: string | null;
+  filterDistributorId: string | null;
 }
 
 export const CreditLimitStore = signalStore(
   { providedIn: 'root' },
   withState<State>({
-    items: [], total: 0, page: 1, pageSize: 20, loading: false, error: null, lookupDistributorId: null,
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 50,
+    loading: false,
+    error: null,
+    filterDistributorId: null,
   }),
-  withComputed((s) => ({ isEmpty: computed(() => !s.loading() && s.items().length === 0) })),
+  withComputed((s) => ({
+    isEmpty: computed(() => !s.loading() && s.items().length === 0),
+  })),
   withMethods((store, api = inject(CreditLimitService), message = inject(NzMessageService)) => ({
     load: rxMethod<void>(
       pipe(
-        tap(() => patchState(store, { loading: true })),
-        switchMap(() => {
-          const id = store.lookupDistributorId();
-          if (!id) {
-            patchState(store, { loading: false });
-            return of(null);
-          }
-          return api.get(id).pipe(
-            tap((row) => {
-              const items = row ? [row] : [];
-              patchState(store, { items, total: items.length, loading: false });
-            }),
-            catchError((err) => {
-              message.error(err?.error?.message ?? 'Load credit failed');
-              patchState(store, { loading: false, items: [] });
-              return of(null);
-            }),
-          );
-        }),
+        tap(() => patchState(store, { loading: true, error: null })),
+        switchMap(() =>
+          api
+            .list({
+              page: store.page(),
+              pageSize: store.pageSize(),
+              distributorId: store.filterDistributorId(),
+            })
+            .pipe(
+              tap((page) =>
+                patchState(store, {
+                  items: page.items ?? [],
+                  total: page.totalCount ?? page.items?.length ?? 0,
+                  loading: false,
+                }),
+              ),
+              catchError((err) => {
+                message.error(err?.error?.message ?? 'Không tải được hạn mức công nợ');
+                patchState(store, { loading: false, items: [], total: 0, error: 'load_failed' });
+                return of(null);
+              }),
+            ),
+        ),
       ),
     ),
-    setLookup(distributorId: string) {
-      patchState(store, { lookupDistributorId: distributorId });
+    setFilter(distributorId: string | null) {
+      patchState(store, { filterDistributorId: distributorId || null, page: 1 });
       this.load();
     },
     create: rxMethod<CreateCreditLimitRequest>(
       pipe(
         switchMap((body) =>
           api.create(body).pipe(
-            tap((row) => {
-              message.success('Đã lưu credit');
+            tap(() => {
+              message.success('Đã lưu hạn mức công nợ');
               patchState(store, {
-                items: [row],
-                total: 1,
-                lookupDistributorId: String((body as any).distributorId),
+                filterDistributorId: String((body as { distributorId?: string }).distributorId ?? store.filterDistributorId()),
               });
             }),
+            switchMap(() =>
+              api
+                .list({
+                  page: 1,
+                  pageSize: store.pageSize(),
+                  distributorId: store.filterDistributorId(),
+                })
+                .pipe(
+                  tap((page) =>
+                    patchState(store, {
+                      items: page.items ?? [],
+                      total: page.totalCount ?? 0,
+                      page: 1,
+                    }),
+                  ),
+                  catchError(() => of(null)),
+                ),
+            ),
             catchError((err) => {
-              message.error(err?.error?.message ?? 'Save failed');
+              message.error(err?.error?.message ?? 'Lưu thất bại');
               return of(null);
             }),
           ),

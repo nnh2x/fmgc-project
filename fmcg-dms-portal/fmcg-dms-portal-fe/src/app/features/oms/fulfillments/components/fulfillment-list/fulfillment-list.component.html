@@ -1,9 +1,8 @@
 <app-page-container>
   <app-page-header
-    title="Soạn hàng (Fulfillment)"
-    description="Pick & Pack — OMS-T-002"
-    [breadcrumbs]="[{ label: 'Soạn hàng (Fulfillment)' }]"
-  >
+ title="Soạn hàng (Fulfillment)"
+ [breadcrumbs]="[{ label: 'Soạn hàng (Fulfillment)' }]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>

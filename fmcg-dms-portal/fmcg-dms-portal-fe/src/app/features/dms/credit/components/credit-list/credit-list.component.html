@@ -1,50 +1,105 @@
 <app-page-container>
-  <app-page-header title="Hạn mức công nợ" description="DMS-T-009 — tra cứu theo NPP + upsert" [breadcrumbs]="[{ label: 'DMS' }, { label: 'Credit' }]">
+  <app-page-header
+ title="Hạn mức công nợ"
+ [breadcrumbs]="[{ label: 'DMS' }, { label: 'Credit' }]"
+ >
     <div actions>
+      <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Set / Update</app-base-button>
     </div>
   </app-page-header>
 
-  <form [formGroup]="lookupForm" style="display:flex;gap:8px;margin-bottom:12px;max-width:640px">
-    <app-base-select formControlName="distributorId" [options]="rel.distributorOptions()" placeholder="Chọn Nhà phân phối (NPP)" style="flex:1" />
-    <app-base-button type="default" (click)="lookup()">Tra cứu</app-base-button>
-  </form>
+  <div class="credit-toolbar">
+    <form class="credit-toolbar__form" [formGroup]="filterForm" (ngSubmit)="applyFilter()">
+      <div class="credit-toolbar__field">
+        <label class="credit-toolbar__label">Nhà phân phối</label>
+        <app-base-select
+          formControlName="distributorId"
+          [options]="rel.distributorOptions()"
+          placeholder="Tất cả NPP"
+        />
+      </div>
+      <div class="credit-toolbar__actions">
+        <app-base-button type="primary" htmlType="submit" icon="search">Lọc</app-base-button>
+        <app-base-button type="default" (click)="clearFilter()">Xóa lọc</app-base-button>
+      </div>
+    </form>
+  </div>
 
-  <app-base-table (rowClick)="openDetail($event)"
-    [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
-    [autoHeight]="true" settingsStorageKey="table-settings:dms-credit"
+  <app-base-table
+    tableTitle="Hạn mức công nợ"
+    emptyText="Chưa có hạn mức — bấm Set / Update để tạo"
+    [columns]="columns()"
+    [data]="store.items()"
+    [loading]="store.loading()"
+    [total]="store.total()"
+    [autoHeight]="true"
+    [showRefresh]="true"
+    settingsStorageKey="table-settings:dms-credit"
+    (rowClick)="openDetail($event)"
+    (refresh)="store.load()"
   />
 </app-page-container>
 
-<app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Upsert credit" [width]="480" [showFooter]="true">
+<ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+  <app-base-button size="small" (click)="openCreate(row)">Sửa</app-base-button>
+</ng-template>
+
+<app-base-drawer
+  [open]="drawerOpen()"
+  (openChange)="drawerOpen.set($event)"
+  title="Set / Update hạn mức"
+  [width]="480"
+  [showFooter]="true"
+  widthStorageKey="credit-upsert"
+>
   <form [formGroup]="form" nz-form nzLayout="vertical">
     <nz-form-item>
       <nz-form-label nzRequired>Nhà phân phối (NPP)</nz-form-label>
       <nz-form-control>
-        <app-base-select formControlName="distributorId" [options]="rel.distributorOptions()" placeholder="Chọn Nhà phân phối (NPP)" />
+        <app-base-select
+          formControlName="distributorId"
+          [options]="rel.distributorOptions()"
+          placeholder="Chọn NPP"
+        />
       </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label nzRequired>Limit</nz-form-label>
-      <nz-form-control><nz-input-number formControlName="limitAmount" style="width:100%" [nzMin]="0" /></nz-form-control>
+      <nz-form-label nzRequired>Hạn mức</nz-form-label>
+      <nz-form-control>
+        <nz-input-number formControlName="limitAmount" style="width: 100%" [nzMin]="0" [nzStep]="1000000" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label>Outstanding</nz-form-label>
-      <nz-form-control><nz-input-number formControlName="outstandingAmount" style="width:100%" [nzMin]="0" /></nz-form-control>
+      <nz-form-label>Dư nợ</nz-form-label>
+      <nz-form-control>
+        <nz-input-number formControlName="outstandingAmount" style="width: 100%" [nzMin]="0" [nzStep]="1000000" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label>Currency</nz-form-label>
-      <nz-form-control><input nz-input formControlName="currency" /></nz-form-control>
+      <nz-form-label>Đơn vị</nz-form-label>
+      <nz-form-control>
+        <app-base-select
+          formControlName="currency"
+          [options]="[
+            { label: 'VND', value: 'VND' },
+            { label: 'USD', value: 'USD' }
+          ]"
+          placeholder="VND"
+        />
+      </nz-form-control>
     </nz-form-item>
   </form>
-  <div footer style="display:flex;gap:8px;justify-content:flex-end">
+  <div footer style="display: flex; gap: 8px; justify-content: flex-end">
     <app-base-button (click)="drawerOpen.set(false)">Hủy</app-base-button>
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
 
 <app-entity-detail-drawer
-  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [open]="detailOpen()"
+  (openChange)="detailOpen.set($event)"
   [title]="detailTitle()"
   [record]="detailRow()"
   [width]="560"

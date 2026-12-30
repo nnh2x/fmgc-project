@@ -1,12 +1,11 @@
 <app-page-container>
   <app-page-header
-    title="Kho fulfill"
-    description="Kho dùng để allocate / fulfill đơn OMS"
-    [breadcrumbs]="[
-      { label: 'OMS', link: '/oms/warehouses' },
-      { label: 'Kho fulfill' }
-    ]"
-  >
+ title="Kho fulfill"
+ [breadcrumbs]="[
+ { label: 'OMS', link: '/oms/warehouses' },
+ { label: 'Kho fulfill' }
+ ]"
+ >
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>

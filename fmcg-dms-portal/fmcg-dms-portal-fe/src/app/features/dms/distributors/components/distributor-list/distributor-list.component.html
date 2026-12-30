@@ -1,5 +1,5 @@
 <app-page-container>
-  <app-page-header title="Nhà phân phối" description="Master NPP — create/edit (DMS-T-003)" [breadcrumbs]="[{ label: 'DMS' }, { label: 'NPP' }]">
+  <app-page-header title="Nhà phân phối" [breadcrumbs]="[{ label: 'DMS' }, { label: 'NPP' }]">
     <div actions>
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
