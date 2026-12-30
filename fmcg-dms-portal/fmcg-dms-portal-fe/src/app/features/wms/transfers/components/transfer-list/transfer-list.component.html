@@ -10,7 +10,7 @@
     </div>
   </app-page-header>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()"
     [data]="store.items()"
     [loading]="store.loading()"
@@ -21,6 +21,8 @@
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
     @if (row.status === 'Draft') {
       <app-base-button size="small" (click)="store.approve(row.id)">Duyệt chuyển</app-base-button>
@@ -37,12 +39,16 @@
 >
   <form [formGroup]="form" nz-form nzLayout="vertical">
     <nz-form-item>
-      <nz-form-label nzRequired>From WH Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="fromWarehouseId" /></nz-form-control>
+      <nz-form-label nzRequired>Từ kho</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="fromWarehouseId" [options]="rel.wmsWarehouseOptions()" placeholder="Chọn Từ kho" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label nzRequired>To WH Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="toWarehouseId" /></nz-form-control>
+      <nz-form-label nzRequired>Đến kho</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="toWarehouseId" [options]="rel.wmsWarehouseOptions()" placeholder="Chọn Đến kho" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Document No</nz-form-label>
@@ -62,3 +68,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

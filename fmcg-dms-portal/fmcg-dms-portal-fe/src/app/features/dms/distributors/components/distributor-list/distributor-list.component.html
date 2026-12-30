@@ -5,13 +5,15 @@
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
     </div>
   </app-page-header>
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
     [autoHeight]="true" settingsStorageKey="table-settings:dms-distributors"
   />
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <app-base-button size="small" (click)="openEdit(row)">Sửa</app-base-button>
 </ng-template>
 
@@ -54,3 +56,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

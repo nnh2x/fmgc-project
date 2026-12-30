@@ -9,10 +9,12 @@
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo kỳ NS</app-base-button>
     </div>
   </app-page-header>
-  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" />
+  <app-base-table (rowClick)="openDetail($event)" [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" />
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap">
     <app-base-button size="small" (click)="commit(row)">Commit</app-base-button>
     <app-base-button size="small" type="primary" (click)="actual(row)">Actual</app-base-button>
@@ -30,3 +32,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

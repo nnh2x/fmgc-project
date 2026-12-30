@@ -5,13 +5,15 @@
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
     </div>
   </app-page-header>
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
     [autoHeight]="true" settingsStorageKey="table-settings:execution"
   />
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
     @if (row.status === 'Assigned' || row.status === 'Open' || row.status === 'Draft' || row.status === 'Pending') {
       <app-base-button size="small" (click)="doSubmit(row)">Submit result</app-base-button>
@@ -26,16 +28,22 @@
       <nz-form-control><input nz-input formControlName="title" /></nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label nzRequired>Assignee User Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="assigneeUserId" /></nz-form-control>
+      <nz-form-label nzRequired>Người phụ trách</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="assigneeUserId" [options]="rel.userOptions()" placeholder="Chọn Người phụ trách" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label>Campaign Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="campaignId" /></nz-form-control>
+      <nz-form-label>Chiến dịch</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="campaignId" [options]="rel.campaignOptions()" placeholder="Chọn Chiến dịch" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label>Outlet Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="outletId" /></nz-form-control>
+      <nz-form-label>Điểm bán (Outlet)</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="outletId" [options]="outletSelectOptions()" placeholder="Chọn Điểm bán (Outlet)" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label>Checklist JSON</nz-form-label>
@@ -47,3 +55,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

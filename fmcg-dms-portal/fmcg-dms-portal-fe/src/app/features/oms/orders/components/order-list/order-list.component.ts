@@ -20,9 +20,11 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { OrderStore } from '../../store/order.store';
 import { Order } from '../../models/order.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-order-list',
@@ -39,16 +41,26 @@ import { Order } from '../../models/order.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './order-list.component.html',
 })
 export class OrderListComponent implements OnInit, AfterViewInit {
   readonly store = inject(OrderStore);
+  readonly rel = inject(RelationLookupService);
   private readonly fb = inject(FormBuilder);
 
   readonly drawerOpen = signal(false);
   readonly allocateOpen = signal(false);
   readonly detailOpen = signal(false);
+  readonly recordDetailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    return r['orderNumber'] ? `Chi tiết — ${r['orderNumber']}` : 'Chi tiết';
+  }
+
   readonly allocateOrderId = signal<string | null>(null);
   private readonly actionTpl = viewChild<TemplateRef<{ $implicit: Order; row: Order }>>('actionTpl');
 
@@ -154,6 +166,11 @@ export class OrderListComponent implements OnInit, AfterViewInit {
     const code = prompt('Promotion code:', '');
     if (!code) return;
     this.store.applyPromo({ id: row.id, promotionCode: code });
+  }
+
+  openRecordDetail(row: unknown): void {
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.recordDetailOpen.set(true);
   }
 
   openDetail(row: Order): void {

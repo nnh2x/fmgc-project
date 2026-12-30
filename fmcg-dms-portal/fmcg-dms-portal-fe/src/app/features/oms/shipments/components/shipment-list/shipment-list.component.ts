@@ -18,9 +18,12 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { ShipmentStore } from '../../store/shipment.store';
 import { Shipment } from '../../models/shipment.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-shipment-list',
@@ -35,11 +38,32 @@ import { Shipment } from '../../models/shipment.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './shipment-list.component.html',
 })
 export class ShipmentListComponent implements OnInit, AfterViewInit {
   readonly store = inject(ShipmentStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   readonly podOpen = signal(false);
@@ -51,7 +75,7 @@ export class ShipmentListComponent implements OnInit, AfterViewInit {
     { key: 'carrier', title: 'Carrier', dataIndex: 'carrier', width: 120 },
     { key: 'trackingNumber', title: 'Tracking', dataIndex: 'trackingNumber', width: 160 },
     { key: 'status', title: 'Status', dataIndex: 'status', width: 140 },
-    { key: 'orderId', title: 'Order Id', dataIndex: 'orderId', width: 220 },
+    { key: 'orderId', title: 'Đơn', width: 200, render: (r: any) => this.rel.order(r.orderId, r.orderNumber) },
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -66,6 +90,7 @@ export class ShipmentListComponent implements OnInit, AfterViewInit {
   });
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.store.load();
   }
 

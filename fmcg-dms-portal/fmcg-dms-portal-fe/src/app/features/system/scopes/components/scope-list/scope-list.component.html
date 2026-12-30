@@ -6,17 +6,19 @@
   </app-page-header>
 
   <form [formGroup]="lookupForm" style="display:flex;gap:8px;margin-bottom:12px;max-width:640px">
-    <input nz-input formControlName="userId" placeholder="User Id" style="flex:1" />
+    <app-base-select formControlName="userId" [options]="rel.userOptions()" placeholder="Chọn Người dùng" style="flex:1" />
     <app-base-button type="default" (click)="lookup()">Load scopes</app-base-button>
   </form>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
     [autoHeight]="true" settingsStorageKey="table-settings:scopes"
   />
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;justify-content:center">
     @if (row.isActive !== false) {
       <app-base-button size="small" danger (click)="store.deactivate(row.id)">Deactivate</app-base-button>
@@ -27,8 +29,10 @@
 <app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Assign scope" [width]="480" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
     <nz-form-item>
-      <nz-form-label nzRequired>User Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="userId" /></nz-form-control>
+      <nz-form-label nzRequired>Người dùng</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="userId" [options]="rel.userOptions()" placeholder="Chọn Người dùng" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Scope type (enum int)</nz-form-label>
@@ -48,3 +52,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

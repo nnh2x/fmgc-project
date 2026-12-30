@@ -29,6 +29,7 @@ export * from './base-button/base-button.component';
 export * from './base-modal/base-modal.component';
 export * from './base-drawer/base-drawer.component';
 export * from './base-popconfirm/base-popconfirm.component';
+export * from './entity-detail-drawer/entity-detail-drawer.component';
 
 // Navigation
 export * from './base-tabs/base-tabs.component';

@@ -151,9 +151,10 @@ public sealed class WmsAdvancedService(DmsDbContext db, IAuthorizationGuard guar
         var q = db.CycleCounts.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var wh = await WmsWhLabels(tid, items.Select(x => x.WarehouseId), ct);
         return new PagedResult<CycleCountDto>
         {
-            Items = items.Select(MapCc).ToList(), Page = page, PageSize = pageSize, TotalCount = total
+            Items = items.Select(c => MapCc(c, wh)).ToList(), Page = page, PageSize = pageSize, TotalCount = total
         };
     }
 
@@ -212,7 +213,7 @@ public sealed class WmsAdvancedService(DmsDbContext db, IAuthorizationGuard guar
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         return new PagedResult<StockMovementDto>
         {
-            Items = items.Select(m => new StockMovementDto(m.Id, m.WarehouseId, m.Sku, m.MovementType, m.Quantity, m.Reference, m.Reason, m.CreatedAtUtc)).ToList(),
+            Items = await MapMovements(tid, items, ct),
             Page = page, PageSize = pageSize, TotalCount = total
         };
     }
@@ -235,20 +236,57 @@ public sealed class WmsAdvancedService(DmsDbContext db, IAuthorizationGuard guar
         guard.RequirePermission("WAREHOUSE.WAREHOUSE.MANAGE", "OMS.FULFILLMENT.MANAGE");
         var tid = guard.RequireTenantId();
         var existing = await db.WarehouseLinks.FirstOrDefaultAsync(x => x.TenantId == tid && x.OmsWarehouseId == r.OmsWarehouseId, ct);
-        if (existing is not null) return new WarehouseLinkDto(existing.Id, existing.OmsWarehouseId, existing.WmsWarehouseId);
+        if (existing is not null) return await MapLink(tid, existing, ct);
         var link = WarehouseLink.Create(tid, r.OmsWarehouseId, r.WmsWarehouseId, user.UserId);
         db.WarehouseLinks.Add(link);
         await db.SaveChangesAsync(ct);
-        return new WarehouseLinkDto(link.Id, link.OmsWarehouseId, link.WmsWarehouseId);
+        return await MapLink(tid, link, ct);
     }
 
     public async Task<IReadOnlyList<WarehouseLinkDto>> ListLinksAsync(CancellationToken ct = default)
     {
         var tid = guard.RequireTenantId();
         var items = await db.WarehouseLinks.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync(ct);
-        return items.Select(x => new WarehouseLinkDto(x.Id, x.OmsWarehouseId, x.WmsWarehouseId)).ToList();
+        var oms = await OmsWhLabels(tid, items.Select(x => x.OmsWarehouseId), ct);
+        var wms = await WmsWhLabels(tid, items.Select(x => x.WmsWarehouseId), ct);
+        return items.Select(x => new WarehouseLinkDto(x.Id, x.OmsWarehouseId, x.WmsWarehouseId,
+            Label(oms, x.OmsWarehouseId), Label(wms, x.WmsWarehouseId))).ToList();
     }
 
-    private static CycleCountDto MapCc(CycleCount c) =>
-        new(c.Id, c.WarehouseId, c.DocumentNo, c.Sku, c.SystemQty, c.CountedQty, c.Status);
+    private static CycleCountDto MapCc(CycleCount c, IReadOnlyDictionary<Guid, string>? wh = null) =>
+        new(c.Id, c.WarehouseId, c.DocumentNo, c.Sku, c.SystemQty, c.CountedQty, c.Status, Label(wh, c.WarehouseId));
+
+    private async Task<List<StockMovementDto>> MapMovements(Guid tid, List<StockMovement> items, CancellationToken ct)
+    {
+        var wh = await WmsWhLabels(tid, items.Select(x => x.WarehouseId), ct);
+        return items.Select(m => new StockMovementDto(m.Id, m.WarehouseId, m.Sku, m.MovementType, m.Quantity, m.Reference, m.Reason, m.CreatedAtUtc, Label(wh, m.WarehouseId))).ToList();
+    }
+
+    private async Task<WarehouseLinkDto> MapLink(Guid tid, WarehouseLink x, CancellationToken ct)
+    {
+        var oms = await OmsWhLabels(tid, new[] { x.OmsWarehouseId }, ct);
+        var wms = await WmsWhLabels(tid, new[] { x.WmsWarehouseId }, ct);
+        return new WarehouseLinkDto(x.Id, x.OmsWarehouseId, x.WmsWarehouseId, Label(oms, x.OmsWarehouseId), Label(wms, x.WmsWarehouseId));
+    }
+
+    private static string? Label(IReadOnlyDictionary<Guid, string>? map, Guid id) =>
+        map is not null && map.TryGetValue(id, out var v) ? v : null;
+
+    private async Task<Dictionary<Guid, string>> WmsWhLabels(Guid tid, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.TwsWarehouses.AsNoTracking()
+            .Where(x => x.TenantId == tid && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+    }
+
+    private async Task<Dictionary<Guid, string>> OmsWhLabels(Guid tid, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.OmsWarehouses.AsNoTracking()
+            .Where(x => x.TenantId == tid && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+    }
 }

@@ -10,7 +10,7 @@
     </div>
   </app-page-header>
 
-  <app-base-table
+  <app-base-table (rowClick)="openRecordDetail($event)"
     [columns]="columns()"
     [data]="store.items()"
     [loading]="store.loading()"
@@ -39,6 +39,7 @@
     @if (row.status === 'Draft' || row.status === 'Submitted' || row.status === 'Confirmed') {
       <app-base-button size="small" (click)="promo(row)">Promo</app-base-button>
     }
+    <app-base-button size="small" type="link" (click)="openRecordDetail(row)">Chi tiết</app-base-button>
     <app-base-button size="small" (click)="openDetail(row)">Timeline</app-base-button>
     @if (row.status !== 'Shipped' && row.status !== 'Delivered' && row.status !== 'Cancelled' && row.status !== 'Closed') {
       <app-base-button size="small" danger (click)="store.cancel(row.id)">Hủy</app-base-button>
@@ -139,3 +140,10 @@
     </ul>
   }
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="recordDetailOpen()" (openChange)="recordDetailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

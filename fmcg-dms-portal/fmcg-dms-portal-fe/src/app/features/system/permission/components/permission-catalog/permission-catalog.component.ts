@@ -12,6 +12,7 @@ import {
   BaseTableColumn,
   BaseTableComponent,
   BaseTagComponent,
+  EntityDetailDrawerComponent,
   FilterApplyEvent,
   FilterFieldConfig,
   FilterResetEvent,
@@ -51,13 +52,25 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
     CommonModule,
     BaseTableComponent,
     PageContainerComponent,
-    PageHeaderComponent
-],
+    PageHeaderComponent,
+    EntityDetailDrawerComponent,
+  ],
   templateUrl: './permission-catalog.component.html',
   styleUrl: './permission-catalog.component.scss',
 })
 export class PermissionCatalogComponent implements OnInit, AfterViewInit {
   private readonly roleService = inject(RoleService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    return r?.['code'] ? `Chi tiết — ${r['code']}` : 'Chi tiết permission';
+  }
+  openDetail(row: unknown): void {
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
 
   readonly all = signal<Permission[]>([]);
   readonly loading = signal(false);

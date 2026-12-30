@@ -14,7 +14,8 @@ public sealed record UpdateDistributorRequest(
 
 public sealed record OutletDto(
     Guid Id, Guid DistributorId, string Code, string Name, string? Phone, string? Address,
-    string? RegionCode, string? AreaCode, double? Latitude, double? Longitude, EntityStatus Status);
+    string? RegionCode, string? AreaCode, double? Latitude, double? Longitude, EntityStatus Status,
+    string? DistributorName = null);
 
 public sealed record CreateOutletRequest(
     Guid DistributorId, string Code, string Name, string? Phone, string? Address,
@@ -29,7 +30,8 @@ public sealed record SalesOrderLineDto(string Sku, string ProductName, decimal Q
 public sealed record SalesOrderDto(
     Guid Id, string OrderNumber, Guid DistributorId, Guid OutletId, SalesOrderStatus Status,
     DateTime OrderDateUtc, decimal TotalAmount, string Currency, string? Notes,
-    IReadOnlyList<SalesOrderLineDto> Lines);
+    IReadOnlyList<SalesOrderLineDto> Lines,
+    string? DistributorName = null, string? OutletName = null);
 
 public sealed record CreateSalesOrderRequest(
     Guid DistributorId, Guid OutletId, string OrderNumber, string? Notes,
@@ -44,7 +46,8 @@ public sealed record AccessContextDto(
 
 public sealed record SalesRouteDto(
     Guid Id, Guid DistributorId, string Code, string Name, string? RegionCode,
-    Guid? AssignedSalesRepUserId, EntityStatus Status, IReadOnlyList<Guid> OutletIds);
+    Guid? AssignedSalesRepUserId, EntityStatus Status, IReadOnlyList<Guid> OutletIds,
+    string? DistributorName = null);
 
 public sealed record CreateSalesRouteRequest(
     Guid DistributorId, string Code, string Name, string? RegionCode,
@@ -56,7 +59,8 @@ public sealed record UpdateSalesRouteRequest(
 public sealed record VisitDto(
     Guid Id, Guid DistributorId, Guid OutletId, Guid? SalesRouteId, Guid SalesRepUserId,
     DateTime PlannedAtUtc, DateTime? CheckInAtUtc, DateTime? CheckOutAtUtc,
-    VisitStatus Status, string? Notes);
+    VisitStatus Status, string? Notes,
+    string? DistributorName = null, string? OutletName = null);
 
 public sealed record CreateVisitRequest(
     Guid DistributorId, Guid OutletId, Guid SalesRepUserId, DateTime PlannedAtUtc,
@@ -67,7 +71,8 @@ public sealed record VisitCompleteRequest(string? Notes);
 
 public sealed record InventoryBalanceDto(
     Guid Id, Guid DistributorId, string Sku, string ProductName,
-    decimal OnHandQty, decimal ReservedQty, decimal AvailableQty, string Uom);
+    decimal OnHandQty, decimal ReservedQty, decimal AvailableQty, string Uom,
+    string? DistributorName = null);
 
 public sealed record UpsertInventoryRequest(
     Guid DistributorId, string Sku, string ProductName, decimal OnHandQty, string? Uom);

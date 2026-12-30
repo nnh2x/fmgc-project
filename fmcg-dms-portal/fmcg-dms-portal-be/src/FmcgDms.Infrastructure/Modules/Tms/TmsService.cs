@@ -134,7 +134,8 @@ public sealed class TmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.TwsClaims.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<ClaimDto> { Items = items.Select(MapCl).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var camps = await CampLabels(guard.RequireTenantId(), items.Select(x => x.CampaignId), ct);
+        return new PagedResult<ClaimDto> { Items = items.Select(x => MapCl(x, camps)).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<PagedResult<ExecutionDto>> ListExecutionsAsync(int page, int pageSize, CancellationToken ct = default)
@@ -144,7 +145,8 @@ public sealed class TmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.TwsExecutionTasks.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<ExecutionDto> { Items = items.Select(MapEx).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var camps = await CampLabels(guard.RequireTenantId(), items.Select(x => x.CampaignId), ct);
+        return new PagedResult<ExecutionDto> { Items = items.Select(x => MapEx(x, camps)).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<ClaimDto> CreateClaimAsync(CreateClaimRequest r, CancellationToken ct = default)
@@ -196,6 +198,19 @@ public sealed class TmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
     private static PromotionDto MapP(Promotion p) => new(p.Id, p.Code, p.Name, p.Mechanism, p.Value, p.Status.ToString(), p.UsageCount);
     private static BudgetDto MapB(TradeBudget b) => new(b.Id, b.Period, b.Category, b.ApprovedBudget, b.Committed, b.Actual, b.Available);
     private static PosmDto MapPosm(PosmItem p) => new(p.Id, p.Code, p.Name, p.Type, p.UnitCost, p.OnHandQty);
-    private static ClaimDto MapCl(TradeClaim c) => new(c.Id, c.ClaimNumber, c.CostType, c.Amount, c.Status.ToString(), c.CampaignId);
-    private static ExecutionDto MapEx(RetailExecutionTask t) => new(t.Id, t.Title, t.AssigneeUserId, t.Status.ToString(), t.ComplianceScore, t.CampaignId);
+    private static ClaimDto MapCl(TradeClaim c, IReadOnlyDictionary<Guid, string>? camps = null) =>
+        new(c.Id, c.ClaimNumber, c.CostType, c.Amount, c.Status.ToString(), c.CampaignId,
+            c.CampaignId is Guid cid && camps is not null && camps.TryGetValue(cid, out var n) ? n : null);
+    private static ExecutionDto MapEx(RetailExecutionTask t, IReadOnlyDictionary<Guid, string>? camps = null) =>
+        new(t.Id, t.Title, t.AssigneeUserId, t.Status.ToString(), t.ComplianceScore, t.CampaignId,
+            t.CampaignId is Guid cid && camps is not null && camps.TryGetValue(cid, out var n) ? n : null);
+
+    private async Task<Dictionary<Guid, string>> CampLabels(Guid tid, IEnumerable<Guid?> ids, CancellationToken ct)
+    {
+        var list = ids.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.TwsCampaigns.AsNoTracking()
+            .Where(x => x.TenantId == tid && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+    }
 }

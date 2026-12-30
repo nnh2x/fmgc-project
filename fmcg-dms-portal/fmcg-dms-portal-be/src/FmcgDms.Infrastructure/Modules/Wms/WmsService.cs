@@ -41,9 +41,10 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         if (warehouseId.HasValue) q = q.Where(x => x.WarehouseId == warehouseId);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderBy(x => x.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var wh = await WhLabels(tid, items.Select(x => x.WarehouseId), ct);
         return new PagedResult<LocationDto>
         {
-            Items = items.Select(l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Type)).ToList(),
+            Items = items.Select(l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Type, Label(wh, l.WarehouseId))).ToList(),
             Page = page, PageSize = pageSize, TotalCount = total
         };
     }
@@ -88,9 +89,10 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         if (warehouseId.HasValue) q = q.Where(x => x.WarehouseId == warehouseId);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderBy(x => x.Sku).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var wh = await WhLabels(tid, items.Select(x => x.WarehouseId), ct);
         return new PagedResult<StockDto>
         {
-            Items = items.Select(MapSt).ToList(),
+            Items = items.Select(s => MapSt(s, wh)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = total
@@ -106,9 +108,10 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.TwsGoodsReceipts.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var wh = await WhLabels(tid, items.Select(x => x.WarehouseId), ct);
         return new PagedResult<ReceiptDto>
         {
-            Items = items.Select(g => new ReceiptDto(g.Id, g.WarehouseId, g.DocumentNo, g.Sku, g.Quantity, g.Status.ToString())).ToList(),
+            Items = items.Select(g => new ReceiptDto(g.Id, g.WarehouseId, g.DocumentNo, g.Sku, g.Quantity, g.Status.ToString(), Label(wh, g.WarehouseId))).ToList(),
             Page = page, PageSize = pageSize, TotalCount = total
         };
     }
@@ -121,9 +124,12 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.TwsTransfers.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var whIds = items.Select(x => x.FromWarehouseId).Concat(items.Select(x => x.ToWarehouseId));
+        var wh = await WhLabels(tid, whIds, ct);
         return new PagedResult<TransferDto>
         {
-            Items = items.Select(x => new TransferDto(x.Id, x.FromWarehouseId, x.ToWarehouseId, x.DocumentNo, x.Sku, x.Quantity, x.Status.ToString())).ToList(),
+            Items = items.Select(x => new TransferDto(x.Id, x.FromWarehouseId, x.ToWarehouseId, x.DocumentNo, x.Sku, x.Quantity, x.Status.ToString(),
+                Label(wh, x.FromWarehouseId), Label(wh, x.ToWarehouseId))).ToList(),
             Page = page, PageSize = pageSize, TotalCount = total
         };
     }
@@ -197,6 +203,18 @@ public sealed class WmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         return new TransferDto(t.Id, t.FromWarehouseId, t.ToWarehouseId, t.DocumentNo, t.Sku, t.Quantity, t.Status.ToString());
     }
 
-    private static StockDto MapSt(WhStock s) =>
-        new(s.Id, s.WarehouseId, s.Sku, s.ProductName, s.OnHand, s.Reserved, s.Available, s.Lot);
+    private static StockDto MapSt(WhStock s, IReadOnlyDictionary<Guid, string>? wh = null) =>
+        new(s.Id, s.WarehouseId, s.Sku, s.ProductName, s.OnHand, s.Reserved, s.Available, s.Lot, Label(wh, s.WarehouseId));
+
+    private static string? Label(IReadOnlyDictionary<Guid, string>? map, Guid id) =>
+        map is not null && map.TryGetValue(id, out var v) ? v : null;
+
+    private async Task<Dictionary<Guid, string>> WhLabels(Guid tid, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.TwsWarehouses.AsNoTracking()
+            .Where(x => x.TenantId == tid && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+    }
 }

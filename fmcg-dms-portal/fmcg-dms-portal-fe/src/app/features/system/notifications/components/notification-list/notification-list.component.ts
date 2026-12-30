@@ -3,19 +3,45 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent, PageContainerComponent, PageHeaderComponent } from '@shared/components';
+import { BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent, PageContainerComponent, PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
+} from '@shared/components';
 import { AppNotificationStore } from '../../store/notification.store';
 import { AppNotification } from '../../models/notification.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-notification-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule, BaseTableComponent, BaseButtonComponent, BaseDrawerComponent, PageContainerComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule, BaseTableComponent, BaseButtonComponent, BaseDrawerComponent, PageContainerComponent, PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
+  ],
   templateUrl: './notification-list.component.html',
 })
 export class AppNotificationListComponent implements OnInit, AfterViewInit {
   readonly store = inject(AppNotificationStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild.required<TemplateRef<{ row: AppNotification }>>('actionTpl');
@@ -27,7 +53,8 @@ export class AppNotificationListComponent implements OnInit, AfterViewInit {
     body: [''],
     link: ['']
   });
-  ngOnInit(): void { this.store.load(); }
+  ngOnInit(): void {
+    void this.rel.ensureLoaded(); this.store.load(); }
   ngAfterViewInit(): void {
     this.columns.set([
       { key: 'type', title: 'Type', dataIndex: 'type', width: 100 },

@@ -19,9 +19,11 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { PromotionStore } from '../../store/promotion.store';
 import { Promotion } from '../../models/promotion.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-promotion-list',
@@ -37,11 +39,31 @@ import { Promotion } from '../../models/promotion.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './promotion-list.component.html',
 })
 export class PromotionListComponent implements OnInit, AfterViewInit {
   readonly store = inject(PromotionStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ row: Promotion }>>('actionTpl');

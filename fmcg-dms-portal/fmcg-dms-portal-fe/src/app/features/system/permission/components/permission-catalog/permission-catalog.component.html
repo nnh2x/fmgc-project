@@ -24,5 +24,14 @@
     (filterApply)="onFilterApply($event)"
     (filterReset)="onFilterReset($event)"
     (refresh)="load()"
+    (rowClick)="openDetail($event)"
   />
 </app-page-container>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()"
+  (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

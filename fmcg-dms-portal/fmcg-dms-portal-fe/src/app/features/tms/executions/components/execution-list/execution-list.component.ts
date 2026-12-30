@@ -9,9 +9,12 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import {
   BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
   PageContainerComponent, PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { ExecutionStore } from '../../store/execution.store';
 import { Execution } from '../../models/execution.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-execution-list',
@@ -21,21 +24,55 @@ import { Execution } from '../../models/execution.model';
     ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule,
     BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
     PageContainerComponent, PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './execution-list.component.html',
 })
 export class ExecutionListComponent implements OnInit, AfterViewInit {
   readonly store = inject(ExecutionStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
+  /** Cascade outlet dropdown by selected NPP */
+  readonly selectedDistId = signal<string>('');
+  outletSelectOptions() {
+    return this.rel.outletOptions();
+  }
+  onDistributorPicked(id: unknown): void {
+    const v = id == null ? '' : String(id);
+    this.selectedDistId.set(v);
+    if ((this.form as any)?.controls?.outletId) {
+      this.form.patchValue({ outletId: '' } as never);
+    }
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ row: Execution }>>('actionTpl');
 
   readonly columns = signal<BaseTableColumn<Execution>[]>([
     { key: 'title', title: 'Title', dataIndex: 'title', width: 200 },
-    { key: 'assigneeUserId', title: 'Assignee', dataIndex: 'assigneeUserId', width: 220 },
+    { key: 'assigneeUserId', title: 'Assignee', width: 200, render: (r: any) => this.rel.user(r.assigneeUserId, r.assigneeName) },
     { key: 'status', title: 'Status', dataIndex: 'status', width: 120 },
     { key: 'complianceScore', title: 'Score', dataIndex: 'complianceScore', width: 80 },
-    { key: 'campaignId', title: 'Campaign', dataIndex: 'campaignId', width: 200 }
+    { key: 'campaignId', title: 'Campaign', width: 200, render: (r: any) => this.rel.campaign(r.campaignId, r.campaignName) }
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -46,7 +83,10 @@ export class ExecutionListComponent implements OnInit, AfterViewInit {
     checklistJson: ['{}']
   });
 
-  ngOnInit(): void { this.store.load(); }
+  ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
+    this.store.load();
+  }
 
   ngAfterViewInit(): void {
     const tpl = this.actionTpl();
@@ -61,6 +101,8 @@ export class ExecutionListComponent implements OnInit, AfterViewInit {
   }
 
   openCreate(): void {
+    this.selectedDistId.set('');
+
     this.form.reset();
     this.drawerOpen.set(true);
   }

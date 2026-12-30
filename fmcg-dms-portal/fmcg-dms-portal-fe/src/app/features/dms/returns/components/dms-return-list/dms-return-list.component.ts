@@ -9,9 +9,12 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import {
   BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
   PageContainerComponent, PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { DmsReturnStore } from '../../store/dms-return.store';
 import { DmsReturn } from '../../models/dms-return.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-dms-return-list',
@@ -21,11 +24,32 @@ import { DmsReturn } from '../../models/dms-return.model';
     ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule,
     BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
     PageContainerComponent, PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './dms-return-list.component.html',
 })
 export class DmsReturnListComponent implements OnInit, AfterViewInit {
   readonly store = inject(DmsReturnStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ row: DmsReturn }>>('actionTpl');
@@ -36,7 +60,7 @@ export class DmsReturnListComponent implements OnInit, AfterViewInit {
     { key: 'sku', title: 'SKU', dataIndex: 'sku', width: 100 },
     { key: 'quantity', title: 'Qty', dataIndex: 'quantity', width: 80 },
     { key: 'status', title: 'Status', dataIndex: 'status', width: 100 },
-    { key: 'distributorId', title: 'NPP', dataIndex: 'distributorId', width: 200 }
+    { key: 'distributorId', title: 'NPP', width: 200, render: (r: any) => this.rel.distributor(r.distributorId, r.distributorName) }
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -48,7 +72,10 @@ export class DmsReturnListComponent implements OnInit, AfterViewInit {
     notes: ['']
   });
 
-  ngOnInit(): void { this.store.load(); }
+  ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
+    this.store.load();
+  }
 
   ngAfterViewInit(): void {
     const tpl = this.actionTpl();

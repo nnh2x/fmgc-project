@@ -19,9 +19,12 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { VisitStore } from '../../store/visit.store';
 import { Visit } from '../../models/visit.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-visits-list',
@@ -37,6 +40,8 @@ import { Visit } from '../../models/visit.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './visits-list.component.html',
 })
@@ -59,14 +64,46 @@ export class VisitsListComponent implements OnInit, AfterViewInit {
   }
 
   readonly store = inject(VisitStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
+  /** Cascade outlet dropdown by selected NPP */
+  readonly selectedDistId = signal<string>('');
+  outletSelectOptions() {
+    return this.rel.outletOptionsFor(this.selectedDistId() || (this.form?.getRawValue() as any)?.distributorId);
+  }
+  onDistributorPicked(id: unknown): void {
+    const v = id == null ? '' : String(id);
+    this.selectedDistId.set(v);
+    if ((this.form as any)?.controls?.outletId) {
+      this.form.patchValue({ outletId: '' } as never);
+    }
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ row: Visit }>>('actionTpl');
 
   readonly columns = signal<BaseTableColumn<Visit>[]>([
-    { key: 'outletId', title: 'Outlet', dataIndex: 'outletId', width: 220 },
-    { key: 'distributorId', title: 'NPP', dataIndex: 'distributorId', width: 220 },
-    { key: 'salesRepUserId', title: 'Sales Rep', dataIndex: 'salesRepUserId', width: 220 },
+    { key: 'outletId', title: 'Outlet', width: 200, render: (r: any) => this.rel.outlet(r.outletId, r.outletName) },
+    { key: 'distributorId', title: 'NPP', width: 200, render: (r: any) => this.rel.distributor(r.distributorId, r.distributorName) },
+    { key: 'salesRepUserId', title: 'Sales Rep', width: 200, render: (r: any) => this.rel.user(r.salesRepUserId, r.salesRepName) },
     { key: 'status', title: 'TT', dataIndex: 'status', width: 120 },
     { key: 'plannedAtUtc', title: 'Kế hoạch', dataIndex: 'plannedAtUtc', width: 180 },
   ]);
@@ -80,6 +117,7 @@ export class VisitsListComponent implements OnInit, AfterViewInit {
   });
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.store.load();
   }
 
@@ -101,6 +139,8 @@ export class VisitsListComponent implements OnInit, AfterViewInit {
   }
 
   openCreate(): void {
+    this.selectedDistId.set('');
+
     this.form.reset({
       distributorId: '',
       outletId: '',

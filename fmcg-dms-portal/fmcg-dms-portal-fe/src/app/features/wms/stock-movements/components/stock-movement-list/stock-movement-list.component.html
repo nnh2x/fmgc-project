@@ -8,10 +8,17 @@
       <app-base-button type="default" icon="reload" (click)="store.load()">Refresh</app-base-button>
     </div>
   </app-page-header>
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()"
     [data]="store.items()"
     [loading]="store.loading()"
     [autoHeight]="true"
   />
 </app-page-container>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

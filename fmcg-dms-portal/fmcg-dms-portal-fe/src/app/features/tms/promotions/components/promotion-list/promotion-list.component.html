@@ -10,7 +10,7 @@
     </div>
   </app-page-header>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()"
     [data]="store.items()"
     [loading]="store.loading()"
@@ -20,6 +20,8 @@
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;justify-content:center">
     @if (row.status === 'Draft') {
       <app-base-button size="small" type="primary" (click)="store.activate(row.id)">Activate</app-base-button>
@@ -51,3 +53,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

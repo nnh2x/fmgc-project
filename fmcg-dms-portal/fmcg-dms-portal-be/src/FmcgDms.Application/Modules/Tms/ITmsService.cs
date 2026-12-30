@@ -13,9 +13,9 @@ public sealed record BudgetAmountRequest(decimal Amount);
 public sealed record PosmDto(Guid Id, string Code, string Name, string? Type, decimal UnitCost, int OnHandQty);
 public sealed record CreatePosmRequest(string Code, string Name, decimal UnitCost, string? Type, int OnHandQty = 0);
 public sealed record AdjustPosmRequest(int Delta);
-public sealed record ClaimDto(Guid Id, string ClaimNumber, string CostType, decimal Amount, string Status, Guid? CampaignId);
+public sealed record ClaimDto(Guid Id, string ClaimNumber, string CostType, decimal Amount, string Status, Guid? CampaignId, string? CampaignName = null);
 public sealed record CreateClaimRequest(string ClaimNumber, string CostType, decimal Amount, Guid? CampaignId, string? Notes);
-public sealed record ExecutionDto(Guid Id, string Title, Guid AssigneeUserId, string Status, int? ComplianceScore, Guid? CampaignId);
+public sealed record ExecutionDto(Guid Id, string Title, Guid AssigneeUserId, string Status, int? ComplianceScore, Guid? CampaignId, string? CampaignName = null);
 public sealed record CreateExecutionRequest(string Title, Guid AssigneeUserId, Guid? CampaignId, Guid? OutletId, string? ChecklistJson);
 public sealed record SubmitExecutionRequest(int? ComplianceScore, string? Notes);
 

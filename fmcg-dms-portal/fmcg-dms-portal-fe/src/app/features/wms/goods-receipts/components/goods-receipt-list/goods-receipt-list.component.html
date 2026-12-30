@@ -10,7 +10,7 @@
     </div>
   </app-page-header>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()"
     [data]="store.items()"
     [loading]="store.loading()"
@@ -21,6 +21,8 @@
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
     @if (row.status === 'Draft') {
       <app-base-button size="small" (click)="store.confirm(row.id)">Confirm nhập</app-base-button>
@@ -37,8 +39,10 @@
 >
   <form [formGroup]="form" nz-form nzLayout="vertical">
     <nz-form-item>
-      <nz-form-label nzRequired>Warehouse Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="warehouseId" /></nz-form-control>
+      <nz-form-label nzRequired>Kho</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="warehouseId" [options]="rel.wmsWarehouseOptions()" placeholder="Chọn Kho" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Document No</nz-form-label>
@@ -66,3 +70,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

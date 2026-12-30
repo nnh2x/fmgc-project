@@ -10,9 +10,12 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { StockStore } from '../../store/stock.store';
 import { Stock } from '../../models/stock.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-stock-list',
@@ -28,11 +31,32 @@ import { Stock } from '../../models/stock.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './stock-list.component.html',
 })
 export class StockListComponent implements OnInit {
   readonly store = inject(StockStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
 
   readonly drawerOpen = signal(false);
@@ -43,7 +67,7 @@ export class StockListComponent implements OnInit {
     { key: 'onHand', title: 'On hand', dataIndex: 'onHand', width: 100 },
     { key: 'reserved', title: 'Reserved', dataIndex: 'reserved', width: 100 },
     { key: 'available', title: 'Available', dataIndex: 'available', width: 100 },
-    { key: 'warehouseId', title: 'Warehouse', dataIndex: 'warehouseId', width: 220 }
+    { key: 'warehouseId', title: 'Kho', width: 200, render: (r: any) => this.rel.warehouse(r.warehouseId, r.warehouseName) }
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -55,6 +79,7 @@ export class StockListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.store.load();
   }
 

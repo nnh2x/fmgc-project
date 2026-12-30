@@ -10,9 +10,11 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { OmsWarehouseStore } from '../../store/warehouse.store';
 import { OmsWarehouse } from '../../models/warehouse.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-warehouse-list',
@@ -28,11 +30,31 @@ import { OmsWarehouse } from '../../models/warehouse.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './warehouse-list.component.html',
 })
 export class OmsWarehouseListComponent implements OnInit {
   readonly store = inject(OmsWarehouseStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
 
   readonly drawerOpen = signal(false);

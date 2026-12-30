@@ -33,9 +33,15 @@ public sealed class InventoryService(
         var (items, total) = await inventoryRepo.SearchAsync(
             tenantId, distributorId, search,
             scope.IsUnrestricted ? null : scope.DistributorIds, page, pageSize, ct);
+        var dLabels = new Dictionary<Guid, string>();
+        foreach (var id in items.Select(x => x.DistributorId).Distinct())
+        {
+            var d = await distributorRepo.GetByIdAsync(tenantId, id, ct);
+            if (d is not null) dLabels[id] = d.Code + " — " + d.Name;
+        }
         return new PagedResult<InventoryBalanceDto>
         {
-            Items = items.Select(Map).ToList(), Page = page, PageSize = pageSize, TotalCount = total
+            Items = items.Select(x => Map(x, dLabels)).ToList(), Page = page, PageSize = pageSize, TotalCount = total
         };
     }
 
@@ -79,6 +85,7 @@ public sealed class InventoryService(
         return Map(item);
     }
 
-    private static InventoryBalanceDto Map(InventoryBalance i) => new(
-        i.Id, i.DistributorId, i.Sku, i.ProductName, i.OnHandQty, i.ReservedQty, i.AvailableQty, i.Uom);
+    private static InventoryBalanceDto Map(InventoryBalance i, IReadOnlyDictionary<Guid, string>? dists = null) => new(
+        i.Id, i.DistributorId, i.Sku, i.ProductName, i.OnHandQty, i.ReservedQty, i.AvailableQty, i.Uom,
+        dists is not null && dists.TryGetValue(i.DistributorId, out var n) ? n : null);
 }

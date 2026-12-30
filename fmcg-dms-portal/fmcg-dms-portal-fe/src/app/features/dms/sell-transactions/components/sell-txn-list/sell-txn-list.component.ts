@@ -9,9 +9,12 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import {
   BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
   PageContainerComponent, PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { SellTxnStore } from '../../store/sell-txn.store';
 import { SellTxn } from '../../models/sell-txn.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-sell-txn-list',
@@ -21,11 +24,45 @@ import { SellTxn } from '../../models/sell-txn.model';
     ReactiveFormsModule, NzFormModule, NzInputModule, NzInputNumberModule,
     BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
     PageContainerComponent, PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './sell-txn-list.component.html',
 })
 export class SellTxnListComponent implements OnInit, AfterViewInit {
   readonly store = inject(SellTxnStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
+  /** Cascade outlet dropdown by selected NPP */
+  readonly selectedDistId = signal<string>('');
+  outletSelectOptions() {
+    return this.rel.outletOptionsFor(this.selectedDistId() || (this.form?.getRawValue() as any)?.distributorId);
+  }
+  onDistributorPicked(id: unknown): void {
+    const v = id == null ? '' : String(id);
+    this.selectedDistId.set(v);
+    if ((this.form as any)?.controls?.outletId) {
+      this.form.patchValue({ outletId: '' } as never);
+    }
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ row: SellTxn }>>('actionTpl');
@@ -36,7 +73,7 @@ export class SellTxnListComponent implements OnInit, AfterViewInit {
     { key: 'sku', title: 'SKU', dataIndex: 'sku', width: 100 },
     { key: 'quantity', title: 'Qty', dataIndex: 'quantity', width: 80 },
     { key: 'productName', title: 'SP', dataIndex: 'productName', width: 160 },
-    { key: 'distributorId', title: 'NPP', dataIndex: 'distributorId', width: 200 }
+    { key: 'distributorId', title: 'NPP', width: 200, render: (r: any) => this.rel.distributor(r.distributorId, r.distributorName) }
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -51,7 +88,10 @@ export class SellTxnListComponent implements OnInit, AfterViewInit {
     outletId: ['']
   });
 
-  ngOnInit(): void { this.store.load(); }
+  ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
+    this.store.load();
+  }
 
   ngAfterViewInit(): void {
     const tpl = this.actionTpl();
@@ -66,6 +106,8 @@ export class SellTxnListComponent implements OnInit, AfterViewInit {
   }
 
   openCreate(): void {
+    this.selectedDistId.set('');
+
     this.form.reset();
     this.drawerOpen.set(true);
   }

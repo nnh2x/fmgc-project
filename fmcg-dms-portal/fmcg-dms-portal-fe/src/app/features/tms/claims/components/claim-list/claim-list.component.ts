@@ -19,9 +19,12 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { ClaimStore } from '../../store/claim.store';
 import { Claim } from '../../models/claim.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-claim-list',
@@ -37,11 +40,32 @@ import { Claim } from '../../models/claim.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './claim-list.component.html',
 })
 export class ClaimListComponent implements OnInit, AfterViewInit {
   readonly store = inject(ClaimStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ $implicit: Claim; row: Claim }>>('actionTpl');
@@ -51,7 +75,7 @@ export class ClaimListComponent implements OnInit, AfterViewInit {
     { key: 'costType', title: 'Loại chi', dataIndex: 'costType', width: 120 },
     { key: 'amount', title: 'Số tiền', dataIndex: 'amount', width: 120 },
     { key: 'status', title: 'Status', dataIndex: 'status', width: 120 },
-    { key: 'campaignId', title: 'Campaign', dataIndex: 'campaignId', width: 220 }
+    { key: 'campaignId', title: 'Campaign', width: 200, render: (r: any) => this.rel.campaign(r.campaignId, r.campaignName) }
   ]);
 
   readonly form = this.fb.nonNullable.group({
@@ -63,6 +87,7 @@ export class ClaimListComponent implements OnInit, AfterViewInit {
   });
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.store.load();
   }
 

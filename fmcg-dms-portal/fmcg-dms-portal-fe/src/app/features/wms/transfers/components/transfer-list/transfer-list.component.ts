@@ -19,9 +19,12 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { TransferStore } from '../../store/transfer.store';
 import { Transfer } from '../../models/transfer.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-transfer-list',
@@ -37,19 +40,40 @@ import { Transfer } from '../../models/transfer.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './transfer-list.component.html',
 })
 export class TransferListComponent implements OnInit, AfterViewInit {
   readonly store = inject(TransferStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ $implicit: Transfer; row: Transfer }>>('actionTpl');
 
   readonly columns = signal<BaseTableColumn<Transfer>[]>([
     { key: 'documentNo', title: 'Chứng từ', dataIndex: 'documentNo', width: 140 },
-    { key: 'fromWarehouseId', title: 'Từ kho', dataIndex: 'fromWarehouseId', width: 200 },
-    { key: 'toWarehouseId', title: 'Đến kho', dataIndex: 'toWarehouseId', width: 200 },
+    { key: 'fromWarehouseId', title: 'Từ kho', width: 200, render: (r: any) => this.rel.warehouse(r.fromWarehouseId, r.fromWarehouseName) },
+    { key: 'toWarehouseId', title: 'Đến kho', width: 200, render: (r: any) => this.rel.warehouse(r.toWarehouseId, r.toWarehouseName) },
     { key: 'sku', title: 'SKU', dataIndex: 'sku', width: 100 },
     { key: 'quantity', title: 'Qty', dataIndex: 'quantity', width: 80 },
     { key: 'status', title: 'Status', dataIndex: 'status', width: 120 }
@@ -64,6 +88,7 @@ export class TransferListComponent implements OnInit, AfterViewInit {
   });
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.store.load();
   }
 

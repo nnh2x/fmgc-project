@@ -9,9 +9,11 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import {
   BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
   PageContainerComponent, PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { DistributorStore } from '../../store/distributor.store';
 import { Distributor } from '../../models/distributor.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-distributor-list',
@@ -21,11 +23,31 @@ import { Distributor } from '../../models/distributor.model';
     CommonModule, ReactiveFormsModule, NzFormModule, NzInputModule,
     BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
     PageContainerComponent, PageHeaderComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './distributor-list.component.html',
 })
 export class DistributorListComponent implements OnInit, AfterViewInit {
   readonly store = inject(DistributorStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   readonly editingId = signal<string | null>(null);

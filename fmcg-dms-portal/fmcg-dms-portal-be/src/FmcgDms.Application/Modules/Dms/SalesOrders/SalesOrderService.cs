@@ -37,9 +37,10 @@ public sealed class SalesOrderService(
         var (items, total) = await orderRepo.SearchAsync(
             tenantId, distributorId, outletId,
             scope.IsUnrestricted ? null : scope.DistributorIds, page, pageSize, ct);
+        var (dLabels, oLabels) = await Labels(tenantId, items.Select(x => x.DistributorId), items.Select(x => x.OutletId), ct);
         return new PagedResult<SalesOrderDto>
         {
-            Items = items.Select(Map).ToList(), Page = page, PageSize = pageSize, TotalCount = total
+            Items = items.Select(x => Map(x, dLabels, oLabels)).ToList(), Page = page, PageSize = pageSize, TotalCount = total
         };
     }
 
@@ -113,8 +114,28 @@ public sealed class SalesOrderService(
         return order;
     }
 
-    private static SalesOrderDto Map(SalesOrder o) => new(
+    private static SalesOrderDto Map(SalesOrder o, IReadOnlyDictionary<Guid, string>? dists = null, IReadOnlyDictionary<Guid, string>? outlets = null) => new(
         o.Id, o.OrderNumber, o.DistributorId, o.OutletId, o.Status, o.OrderDateUtc,
         o.TotalAmount, o.Currency, o.Notes,
-        o.Lines.Select(l => new SalesOrderLineDto(l.Sku, l.ProductName, l.Quantity, l.UnitPrice, l.LineAmount)).ToList());
+        o.Lines.Select(l => new SalesOrderLineDto(l.Sku, l.ProductName, l.Quantity, l.UnitPrice, l.LineAmount)).ToList(),
+        dists is not null && dists.TryGetValue(o.DistributorId, out var dn) ? dn : null,
+        outlets is not null && outlets.TryGetValue(o.OutletId, out var on) ? on : null);
+
+    private async Task<(Dictionary<Guid, string> dists, Dictionary<Guid, string> outlets)> Labels(
+        Guid tenantId, IEnumerable<Guid> distIds, IEnumerable<Guid> outletIds, CancellationToken ct)
+    {
+        var d = new Dictionary<Guid, string>();
+        foreach (var id in distIds.Distinct())
+        {
+            var x = await distributorRepo.GetByIdAsync(tenantId, id, ct);
+            if (x is not null) d[id] = x.Code + " — " + x.Name;
+        }
+        var o = new Dictionary<Guid, string>();
+        foreach (var id in outletIds.Distinct())
+        {
+            var x = await outletRepo.GetByIdAsync(tenantId, id, ct);
+            if (x is not null) o[id] = x.Code + " — " + x.Name;
+        }
+        return (d, o);
+    }
 }

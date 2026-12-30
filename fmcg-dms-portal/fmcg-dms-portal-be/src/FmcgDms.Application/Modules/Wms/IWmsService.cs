@@ -5,13 +5,14 @@ namespace FmcgDms.Application.Modules.Wms;
 
 public sealed record WarehouseDto(Guid Id, string Code, string Name, string? Address);
 public sealed record CreateWarehouseRequest(string Code, string Name, string? Address);
-public sealed record LocationDto(Guid Id, Guid WarehouseId, string Code, string Type);
+public sealed record LocationDto(Guid Id, Guid WarehouseId, string Code, string Type, string? WarehouseName = null);
 public sealed record CreateLocationRequest(Guid WarehouseId, string Code, string Type = "STORAGE");
-public sealed record StockDto(Guid Id, Guid WarehouseId, string Sku, string ProductName, decimal OnHand, decimal Reserved, decimal Available, string? Lot);
+public sealed record StockDto(Guid Id, Guid WarehouseId, string Sku, string ProductName, decimal OnHand, decimal Reserved, decimal Available, string? Lot, string? WarehouseName = null);
 public sealed record UpsertStockRequest(Guid WarehouseId, string Sku, string ProductName, decimal OnHand, Guid? LocationId, string? Lot);
-public sealed record ReceiptDto(Guid Id, Guid WarehouseId, string DocumentNo, string Sku, decimal Quantity, string Status);
+public sealed record ReceiptDto(Guid Id, Guid WarehouseId, string DocumentNo, string Sku, decimal Quantity, string Status, string? WarehouseName = null);
 public sealed record CreateReceiptRequest(Guid WarehouseId, string DocumentNo, string Sku, decimal Quantity, string? Lot, string? ProductName);
-public sealed record TransferDto(Guid Id, Guid FromWarehouseId, Guid ToWarehouseId, string DocumentNo, string Sku, decimal Quantity, string Status);
+public sealed record TransferDto(Guid Id, Guid FromWarehouseId, Guid ToWarehouseId, string DocumentNo, string Sku, decimal Quantity, string Status,
+    string? FromWarehouseName = null, string? ToWarehouseName = null);
 public sealed record CreateTransferRequest(Guid FromWarehouseId, Guid ToWarehouseId, string DocumentNo, string Sku, decimal Quantity);
 
 public interface IWmsService

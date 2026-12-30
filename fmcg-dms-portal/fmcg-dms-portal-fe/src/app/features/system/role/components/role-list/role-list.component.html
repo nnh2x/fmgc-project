@@ -31,6 +31,8 @@
   </ng-template>
 
   <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
     <div class="role-actions">
       <app-base-button
         type="text"
@@ -68,7 +70,7 @@
     </div>
   </ng-template>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     tableTitle="Vai trò"
     [columns]="columns()"
     [data]="roles()"
@@ -236,3 +238,10 @@
     }
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

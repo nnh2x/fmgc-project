@@ -38,9 +38,10 @@ public sealed class OutletService(
             scope.IsUnrestricted ? null : scope.RegionCodes,
             page, pageSize, ct);
 
+        var distLabels = await DistLabels(tenantId, items.Select(x => x.DistributorId), ct);
         return new PagedResult<OutletDto>
         {
-            Items = items.Select(Map).ToList(), Page = page, PageSize = pageSize, TotalCount = total
+            Items = items.Select(x => Map(x, distLabels)).ToList(), Page = page, PageSize = pageSize, TotalCount = total
         };
     }
 
@@ -88,7 +89,19 @@ public sealed class OutletService(
         return Map(entity);
     }
 
-    private static OutletDto Map(Outlet o) => new(
+    private static OutletDto Map(Outlet o, IReadOnlyDictionary<Guid, string>? dists = null) => new(
         o.Id, o.DistributorId, o.Code, o.Name, o.Phone, o.Address,
-        o.RegionCode, o.AreaCode, o.Latitude, o.Longitude, o.Status);
+        o.RegionCode, o.AreaCode, o.Latitude, o.Longitude, o.Status,
+        dists is not null && dists.TryGetValue(o.DistributorId, out var n) ? n : null);
+
+    private async Task<Dictionary<Guid, string>> DistLabels(Guid tenantId, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var map = new Dictionary<Guid, string>();
+        foreach (var id in ids.Distinct())
+        {
+            var d = await distributorRepo.GetByIdAsync(tenantId, id, ct);
+            if (d is not null) map[id] = d.Code + " — " + d.Name;
+        }
+        return map;
+    }
 }

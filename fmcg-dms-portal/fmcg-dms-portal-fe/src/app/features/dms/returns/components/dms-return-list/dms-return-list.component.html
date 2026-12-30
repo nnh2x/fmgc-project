@@ -5,13 +5,15 @@
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Tạo mới</app-base-button>
     </div>
   </app-page-header>
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()" [data]="store.items()" [loading]="store.loading()"
     [autoHeight]="true" settingsStorageKey="table-settings:dms-return"
   />
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
     @if (row.status === 'Draft') {
       <app-base-button size="small" (click)="store.submit(row.id)">Submit</app-base-button>
@@ -25,8 +27,10 @@
 <app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" title="Tạo Trả hàng DMS" [width]="480" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
     <nz-form-item>
-      <nz-form-label nzRequired>Distributor Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
+      <nz-form-label nzRequired>Nhà phân phối (NPP)</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="distributorId" [options]="rel.distributorOptions()" placeholder="Chọn Nhà phân phối (NPP)" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>Return #</nz-form-label>
@@ -54,3 +58,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

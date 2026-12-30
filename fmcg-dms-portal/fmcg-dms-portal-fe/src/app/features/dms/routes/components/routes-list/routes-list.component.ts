@@ -8,9 +8,12 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import {
   BaseButtonComponent, BaseDrawerComponent, BaseTableColumn, BaseTableComponent,
   PageContainerComponent, PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { RouteStore } from '../../store/route.store';
 import { Route } from '../../models/route.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-routes-list',
@@ -20,11 +23,32 @@ import { Route } from '../../models/route.model';
     ReactiveFormsModule, NzFormModule, NzInputModule,
     BaseTableComponent, BaseButtonComponent, BaseDrawerComponent,
     PageContainerComponent, PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './routes-list.component.html',
 })
 export class RoutesListComponent implements OnInit, AfterViewInit {
   readonly store = inject(RouteStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   readonly editingId = signal<string | null>(null);
@@ -33,7 +57,7 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
   readonly columns = signal<BaseTableColumn<Route>[]>([
     { key: 'code', title: 'Mã', dataIndex: 'code', width: 120 },
     { key: 'name', title: 'Tên tuyến', dataIndex: 'name' },
-    { key: 'distributorId', title: 'NPP', dataIndex: 'distributorId', width: 220 },
+    { key: 'distributorId', title: 'NPP', width: 200, render: (r: any) => this.rel.distributor(r.distributorId, r.distributorName) },
     { key: 'regionCode', title: 'Vùng', dataIndex: 'regionCode', width: 100 },
     { key: 'outletIds', title: 'Outlets', width: 80, render: (r) => String(r.outletIds?.length ?? 0) },
   ]);
@@ -47,7 +71,10 @@ export class RoutesListComponent implements OnInit, AfterViewInit {
     outletIdsText: [''],
   });
 
-  ngOnInit(): void { this.store.load(); }
+  ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
+    this.store.load();
+  }
 
   ngAfterViewInit(): void {
     const tpl = this.actionTpl();

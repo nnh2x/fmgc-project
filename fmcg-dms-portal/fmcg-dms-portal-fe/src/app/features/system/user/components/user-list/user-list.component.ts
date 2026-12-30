@@ -35,12 +35,14 @@ import {
   FilterResetEvent,
   PageContainerComponent,
   PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { USER_FILTER_FIELDS, UserStore } from '../../store/user.store';
 import { AdminUser, UserAccess } from '../../models/user.model';
 import { AuthStore } from '../../../../auth/store/auth.store';
 import { RoleService } from '../../../role/services/role.service';
 import { Role } from '../../../role/models/role.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 type DrawerMode = 'create' | 'edit' | 'roles';
 
@@ -66,6 +68,7 @@ type DrawerMode = 'create' | 'edit' | 'roles';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './user-list.component.html',
   styleUrl: './user-list.component.scss',
@@ -74,6 +77,25 @@ export class UserListComponent implements OnInit, AfterViewInit {
   private readonly userStore = inject(UserStore);
   private readonly authStore = inject(AuthStore);
   private readonly roleService = inject(RoleService);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   private readonly message = inject(NzMessageService);
 

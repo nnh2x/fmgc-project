@@ -21,7 +21,7 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
             q = q.Where(x => x.Status == st);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<OrderDto> { Items = items.Select(MapOrder).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        return new PagedResult<OrderDto> { Items = items.Select(x => MapOrder(x)).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<OrderDto> GetOrderAsync(Guid id, CancellationToken ct = default)
@@ -204,7 +204,11 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.OmsFulfillments.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<FulfillmentDto> { Items = items.Select(MapF).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var orderNos = await OrderLabels(tid, items.Select(x => x.OrderId), ct);
+        var whNames = await OmsWhLabels(tid, items.Select(x => x.WarehouseId), ct);
+        return new PagedResult<FulfillmentDto> {
+            Items = items.Select(x => MapF(x, orderNos, whNames)).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<PagedResult<ReturnDto>> ListReturnsAsync(int page, int pageSize, CancellationToken ct = default)
@@ -215,7 +219,10 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.OmsReturns.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<ReturnDto> { Items = items.Select(MapR).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var orderNos = await OrderLabels(tid, items.Select(x => x.OrderId), ct);
+        return new PagedResult<ReturnDto> {
+            Items = items.Select(x => MapR(x, orderNos)).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<FulfillmentDto> CreateFulfillmentAsync(CreateFulfillmentRequest request, CancellationToken ct = default)
@@ -311,7 +318,10 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
         var q = db.OmsShipments.AsNoTracking().Where(x => x.TenantId == tid);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<ShipmentDto> { Items = items.Select(MapS).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var orderNos = await OrderLabels(tid, items.Select(x => x.OrderId), ct);
+        return new PagedResult<ShipmentDto> {
+            Items = items.Select(x => MapS(x, orderNos)).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<ReturnDto> CreateReturnAsync(CreateReturnRequest request, CancellationToken ct = default)
@@ -396,7 +406,10 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
             q = q.Where(x => x.Status == st);
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderBy(x => x.Priority).ThenByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<ExceptionDto> { Items = items.Select(MapE).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var orderNos = await OrderLabels(tid, items.Select(x => x.OrderId), ct);
+        return new PagedResult<ExceptionDto> {
+            Items = items.Select(x => MapE(x, orderNos)).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<WarehouseDto> CreateWarehouseAsync(CreateWarehouseRequest request, CancellationToken ct = default)
@@ -432,12 +445,39 @@ public sealed class OmsService(DmsDbContext db, IAuthorizationGuard guard, ICurr
             ?? throw new NotFoundException("Fulfillment", id);
     }
 
-    private static OrderDto MapOrder(Order o) => new(
+    private static OrderDto MapOrder(Order o, string? warehouseName = null) => new(
         o.Id, o.OrderNumber, o.Channel, o.CustomerName, o.ShippingAddress, o.Status.ToString(),
         o.Subtotal, o.Discount, o.Tax, o.ShippingFee, o.Total, o.Currency, o.WarehouseId,
-        o.Lines.Select(l => new OrderLineDto(l.Sku, l.ProductName, l.Quantity, l.UnitPrice, l.LineAmount, l.AllocatedQty)).ToList());
-    private static FulfillmentDto MapF(FulfillmentOrder f) => new(f.Id, f.OrderId, f.WarehouseId, f.FulfillmentNumber, f.Status.ToString());
-    private static ShipmentDto MapS(Shipment s) => new(s.Id, s.OrderId, s.ShipmentNumber, s.Carrier, s.TrackingNumber, s.Status.ToString());
-    private static ReturnDto MapR(OmsReturn r) => new(r.Id, r.OrderId, r.ReturnNumber, r.Reason, r.Status.ToString(), r.Sku, r.Quantity, r.RefundAmount);
-    private static ExceptionDto MapE(OrderExceptionCase e) => new(e.Id, e.OrderId, e.Type, e.Title, e.Status.ToString(), e.Priority, e.AssigneeUserId);
+        o.Lines.Select(l => new OrderLineDto(l.Sku, l.ProductName, l.Quantity, l.UnitPrice, l.LineAmount, l.AllocatedQty)).ToList(),
+        warehouseName);
+    private static FulfillmentDto MapF(FulfillmentOrder f, IReadOnlyDictionary<Guid, string>? orders = null, IReadOnlyDictionary<Guid, string>? whs = null) =>
+        new(f.Id, f.OrderId, f.WarehouseId, f.FulfillmentNumber, f.Status.ToString(),
+            Label(orders, f.OrderId), Label(whs, f.WarehouseId));
+    private static ShipmentDto MapS(Shipment s, IReadOnlyDictionary<Guid, string>? orders = null) =>
+        new(s.Id, s.OrderId, s.ShipmentNumber, s.Carrier, s.TrackingNumber, s.Status.ToString(), Label(orders, s.OrderId));
+    private static ReturnDto MapR(OmsReturn r, IReadOnlyDictionary<Guid, string>? orders = null) =>
+        new(r.Id, r.OrderId, r.ReturnNumber, r.Reason, r.Status.ToString(), r.Sku, r.Quantity, r.RefundAmount, Label(orders, r.OrderId));
+    private static ExceptionDto MapE(OrderExceptionCase e, IReadOnlyDictionary<Guid, string>? orders = null) =>
+        new(e.Id, e.OrderId, e.Type, e.Title, e.Status.ToString(), e.Priority, e.AssigneeUserId, Label(orders, e.OrderId));
+
+    private static string? Label(IReadOnlyDictionary<Guid, string>? map, Guid id) =>
+        map is not null && map.TryGetValue(id, out var v) ? v : null;
+
+    private async Task<Dictionary<Guid, string>> OrderLabels(Guid tid, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.OmsOrders.AsNoTracking()
+            .Where(x => x.TenantId == tid && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.OrderNumber + (string.IsNullOrEmpty(x.CustomerName) ? "" : " — " + x.CustomerName), ct);
+    }
+
+    private async Task<Dictionary<Guid, string>> OmsWhLabels(Guid tid, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.OmsWarehouses.AsNoTracking()
+            .Where(x => x.TenantId == tid && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+    }
 }

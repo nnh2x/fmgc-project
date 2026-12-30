@@ -34,9 +34,15 @@ public sealed class SalesRouteService(
         page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
         var (items, total) = await routeRepo.SearchAsync(
             tenantId, distributorId, scope.IsUnrestricted ? null : scope.DistributorIds, page, pageSize, ct);
+        var dLabels = new Dictionary<Guid, string>();
+        foreach (var id in items.Select(x => x.DistributorId).Distinct())
+        {
+            var d = await distributorRepo.GetByIdAsync(tenantId, id, ct);
+            if (d is not null) dLabels[id] = d.Code + " — " + d.Name;
+        }
         return new PagedResult<SalesRouteDto>
         {
-            Items = items.Select(Map).ToList(), Page = page, PageSize = pageSize, TotalCount = total
+            Items = items.Select(x => Map(x, dLabels)).ToList(), Page = page, PageSize = pageSize, TotalCount = total
         };
     }
 
@@ -107,7 +113,8 @@ public sealed class SalesRouteService(
         return route;
     }
 
-    private static SalesRouteDto Map(SalesRoute r) => new(
+    private static SalesRouteDto Map(SalesRoute r, IReadOnlyDictionary<Guid, string>? dists = null) => new(
         r.Id, r.DistributorId, r.Code, r.Name, r.RegionCode, r.AssignedSalesRepUserId, r.Status,
-        r.Outlets.Select(o => o.OutletId).ToList());
+        r.Outlets.Select(o => o.OutletId).ToList(),
+        dists is not null && dists.TryGetValue(r.DistributorId, out var n) ? n : null);
 }

@@ -10,7 +10,7 @@
     </div>
   </app-page-header>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     [columns]="columns()"
     [data]="store.items()"
     [loading]="store.loading()"
@@ -20,6 +20,8 @@
 </app-page-container>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">
     @if (isDraft(row)) {
       <app-base-button size="small" type="primary" (click)="store.submit(row.id)">Submit</app-base-button>
@@ -47,12 +49,16 @@
       <nz-form-control><input nz-input formControlName="orderNumber" /></nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label nzRequired>Distributor Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control>
+      <nz-form-label nzRequired>Nhà phân phối (NPP)</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="distributorId" (selectionChange)="onDistributorPicked($event)" [options]="rel.distributorOptions()" placeholder="Chọn Nhà phân phối (NPP)" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
-      <nz-form-label nzRequired>Outlet Id</nz-form-label>
-      <nz-form-control><input nz-input formControlName="outletId" /></nz-form-control>
+      <nz-form-label nzRequired>Điểm bán (Outlet)</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="outletId" [options]="outletSelectOptions()" placeholder="Chọn Điểm bán (Outlet)" />
+      </nz-form-control>
     </nz-form-item>
     <nz-form-item>
       <nz-form-label nzRequired>SKU</nz-form-label>
@@ -76,3 +82,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

@@ -34,11 +34,13 @@ import {
   FilterResetEvent,
   PageContainerComponent,
   PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { ROLE_FILTER_FIELDS, RoleStore } from '../../store/role.store';
 import { Permission, Role } from '../../models/role.model';
 import { RoleService } from '../../services/role.service';
 import { AuthStore } from '../../../../auth/store/auth.store';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 type DrawerMode = 'create' | 'edit' | 'view';
 
@@ -65,6 +67,7 @@ type DrawerMode = 'create' | 'edit' | 'view';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './role-list.component.html',
   styleUrl: './role-list.component.scss',
@@ -73,6 +76,25 @@ export class RoleListComponent implements OnInit, AfterViewInit {
   private readonly roleStore = inject(RoleStore);
   private readonly roleService = inject(RoleService);
   private readonly authStore = inject(AuthStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   private readonly message = inject(NzMessageService);
 

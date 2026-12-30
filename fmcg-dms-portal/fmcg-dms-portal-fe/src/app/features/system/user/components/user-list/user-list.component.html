@@ -5,7 +5,7 @@
     </div>
   </app-page-header>
 
-  <app-base-table
+  <app-base-table (rowClick)="openDetail($event)"
     tableTitle="Tài khoản"
     [columns]="columns()"
     [data]="users()"
@@ -50,6 +50,8 @@
 </ng-template>
 
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <div class="flex items-center justify-center gap-1">
     <app-base-button
       type="text"
@@ -278,3 +280,10 @@
     </app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>

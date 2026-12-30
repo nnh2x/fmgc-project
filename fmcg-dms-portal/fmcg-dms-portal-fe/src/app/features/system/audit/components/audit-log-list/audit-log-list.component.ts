@@ -12,17 +12,40 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { AuditLogItem, AuditService } from '../../services/audit.service';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-audit-log-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, BaseTableComponent, PageContainerComponent, PageHeaderComponent],
+  imports: [CommonModule, BaseTableComponent, PageContainerComponent, PageHeaderComponent,
+    EntityDetailDrawerComponent,
+  ],
   templateUrl: './audit-log-list.component.html',
 })
 export class AuditLogListComponent implements OnInit, AfterViewInit {
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly auditService = inject(AuditService);
 
   readonly rows = signal<AuditLogItem[]>([]);
@@ -40,6 +63,7 @@ export class AuditLogListComponent implements OnInit, AfterViewInit {
   ];
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.load();
   }
 
@@ -54,7 +78,7 @@ export class AuditLogListComponent implements OnInit, AfterViewInit {
       { key: 'action', title: 'Action', dataIndex: 'action', width: 180 },
       { key: 'entityType', title: 'Entity', dataIndex: 'entityType', width: 140 },
       { key: 'entityId', title: 'Entity ID', dataIndex: 'entityId', width: 160, ellipsis: true },
-      { key: 'userId', title: 'User', dataIndex: 'userId', width: 160, ellipsis: true },
+      { key: 'userId', title: 'User', render: (r: any) => this.rel.user(r.userId, r.userName), width: 160, ellipsis: true },
       { key: 'ipAddress', title: 'IP', dataIndex: 'ipAddress', width: 120 },
     ]);
   }

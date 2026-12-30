@@ -19,9 +19,12 @@ import {
   BaseTableComponent,
   PageContainerComponent,
   PageHeaderComponent,
+  BaseSelectComponent,
+  EntityDetailDrawerComponent,
 } from '@shared/components';
 import { OmsReturnStore } from '../../store/oms-return.store';
 import { OmsReturn } from '../../models/oms-return.model';
+import { RelationLookupService } from '../../../../../core/services/relation-lookup.service';
 
 @Component({
   selector: 'app-oms-return-list',
@@ -37,18 +40,39 @@ import { OmsReturn } from '../../models/oms-return.model';
     BaseDrawerComponent,
     PageContainerComponent,
     PageHeaderComponent,
+    BaseSelectComponent,
+    EntityDetailDrawerComponent,
   ],
   templateUrl: './oms-return-list.component.html',
 })
 export class OmsReturnListComponent implements OnInit, AfterViewInit {
   readonly store = inject(OmsReturnStore);
+  readonly rel = inject(RelationLookupService);
+
+  readonly detailOpen = signal(false);
+  readonly detailRow = signal<Record<string, unknown> | null>(null);
+  detailTitle(): string {
+    const r = this.detailRow();
+    if (!r) return 'Chi tiết';
+    const keys = ['orderNumber', 'fulfillmentNumber', 'shipmentNumber', 'returnNumber', 'claimNumber', 'documentNo', 'code', 'name', 'title', 'flagKey'];
+    for (const k of keys) {
+      if (r[k]) return `Chi tiết — ${r[k]}`;
+    }
+    return 'Chi tiết';
+  }
+  openDetail(row: unknown): void {
+    void this.rel?.ensureLoaded?.();
+    this.detailRow.set((row || {}) as Record<string, unknown>);
+    this.detailOpen.set(true);
+  }
+
   private readonly fb = inject(FormBuilder);
   readonly drawerOpen = signal(false);
   private readonly actionTpl = viewChild<TemplateRef<{ $implicit: OmsReturn; row: OmsReturn }>>('actionTpl');
 
   readonly columns = signal<BaseTableColumn<OmsReturn>[]>([
     { key: 'returnNumber', title: 'Return #', dataIndex: 'returnNumber', width: 140 },
-    { key: 'orderId', title: 'Order Id', dataIndex: 'orderId', width: 220 },
+    { key: 'orderId', title: 'Đơn', width: 200, render: (r: any) => this.rel.order(r.orderId, r.orderNumber) },
     { key: 'sku', title: 'SKU', dataIndex: 'sku', width: 100 },
     { key: 'quantity', title: 'Qty', dataIndex: 'quantity', width: 80 },
     { key: 'reason', title: 'Lý do', dataIndex: 'reason', width: 160 },
@@ -65,6 +89,7 @@ export class OmsReturnListComponent implements OnInit, AfterViewInit {
   });
 
   ngOnInit(): void {
+    void this.rel.ensureLoaded().then(() => this.columns.update((c) => c.map((x) => ({ ...x }))));
     this.store.load();
   }
 

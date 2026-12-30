@@ -31,7 +31,10 @@ public sealed class CommercialService(
             q = q.Where(x => scope.DistributorIds.Contains(x.DistributorId));
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.DocumentDateUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<SellTxnDto> { Items = items.Select(MapSell).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var labels = await LoadDistOutletLabels(tenantId, items.Select(x => x.DistributorId), items.Select(x => x.OutletId), ct);
+        return new PagedResult<SellTxnDto> {
+            Items = items.Select(x => MapSell(x, labels.dists, labels.outlets)).ToList(),
+            Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<SellTxnDto> CreateSellAsync(CreateSellTxnRequest request, CancellationToken ct = default)
@@ -64,7 +67,8 @@ public sealed class CommercialService(
             q = q.Where(x => x.DistributorId == null || scope.DistributorIds.Contains(x.DistributorId.Value));
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.Period).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<SalesTargetDto> { Items = items.Select(MapTarget).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var dLabels = await DistLabels(tenantId, items.Select(x => x.DistributorId), ct);
+        return new PagedResult<SalesTargetDto> { Items = items.Select(x => MapTarget(x, dLabels)).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<SalesTargetDto> CreateTargetAsync(CreateSalesTargetRequest request, CancellationToken ct = default)
@@ -145,7 +149,8 @@ public sealed class CommercialService(
             q = q.Where(x => scope.DistributorIds.Contains(x.DistributorId));
         var total = await q.LongCountAsync(ct);
         var items = await q.OrderByDescending(x => x.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<ReturnDto> { Items = items.Select(MapReturn).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
+        var labels = await LoadDistOutletLabels(tenantId, items.Select(x => x.DistributorId), items.Select(x => x.OutletId), ct);
+        return new PagedResult<ReturnDto> { Items = items.Select(x => MapReturn(x, labels.dists, labels.outlets)).ToList(), Page = page, PageSize = pageSize, TotalCount = total };
     }
 
     public async Task<ReturnDto> CreateReturnAsync(CreateReturnRequest request, CancellationToken ct = default)
@@ -189,18 +194,47 @@ public sealed class CommercialService(
         return entity;
     }
 
-    private static SellTxnDto MapSell(SellTransaction x) => new(
+    private static SellTxnDto MapSell(SellTransaction x, IReadOnlyDictionary<Guid, string>? dists = null, IReadOnlyDictionary<Guid, string>? outlets = null) => new(
         x.Id, x.Direction.ToString(), x.DistributorId, x.OutletId, x.DocumentNo, x.DocumentDateUtc,
-        x.Sku, x.ProductName, x.Quantity, x.Uom, x.UnitPrice);
+        x.Sku, x.ProductName, x.Quantity, x.Uom, x.UnitPrice,
+        Label(dists, x.DistributorId), x.OutletId is Guid oid ? Label(outlets, oid) : null);
 
-    private static SalesTargetDto MapTarget(SalesTarget x) => new(
+    private static SalesTargetDto MapTarget(SalesTarget x, IReadOnlyDictionary<Guid, string>? dists = null) => new(
         x.Id, x.Period, x.Metric, x.TargetValue, x.ActualValue, x.AchievementRate,
-        x.DistributorId, x.SalesRepUserId, x.SkuOrCategory);
+        x.DistributorId, x.SalesRepUserId, x.SkuOrCategory,
+        x.DistributorId is Guid did ? Label(dists, did) : null);
 
-    private static CreditLimitDto MapCredit(CreditLimit x) => new(
-        x.Id, x.DistributorId, x.LimitAmount, x.OutstandingAmount, x.Available, x.Currency);
+    private static CreditLimitDto MapCredit(CreditLimit x, IReadOnlyDictionary<Guid, string>? dists = null) => new(
+        x.Id, x.DistributorId, x.LimitAmount, x.OutstandingAmount, x.Available, x.Currency,
+        Label(dists, x.DistributorId));
 
-    private static ReturnDto MapReturn(ReturnRequest x) => new(
+    private static ReturnDto MapReturn(ReturnRequest x, IReadOnlyDictionary<Guid, string>? dists = null, IReadOnlyDictionary<Guid, string>? outlets = null) => new(
         x.Id, x.ReturnNumber, x.DistributorId, x.OutletId, x.SalesOrderId, x.Reason,
-        x.Status.ToString(), x.Sku, x.Quantity, x.Notes);
+        x.Status.ToString(), x.Sku, x.Quantity, x.Notes,
+        Label(dists, x.DistributorId), x.OutletId is Guid oid ? Label(outlets, oid) : null);
+
+    private static string? Label(IReadOnlyDictionary<Guid, string>? map, Guid id) =>
+        map is not null && map.TryGetValue(id, out var v) ? v : null;
+
+    private async Task<Dictionary<Guid, string>> DistLabels(Guid tenantId, IEnumerable<Guid?> ids, CancellationToken ct)
+    {
+        var list = ids.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList();
+        if (list.Count == 0) return new();
+        return await db.Distributors.AsNoTracking()
+            .Where(x => x.TenantId == tenantId && list.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+    }
+
+    private async Task<(Dictionary<Guid, string> dists, Dictionary<Guid, string> outlets)> LoadDistOutletLabels(
+        Guid tenantId, IEnumerable<Guid> distIds, IEnumerable<Guid?> outletIds, CancellationToken ct)
+    {
+        var d = await DistLabels(tenantId, distIds.Select(x => (Guid?)x), ct);
+        var oList = outletIds.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList();
+        var o = oList.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Outlets.AsNoTracking()
+                .Where(x => x.TenantId == tenantId && oList.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.Code + " — " + x.Name, ct);
+        return (d, o);
+    }
 }

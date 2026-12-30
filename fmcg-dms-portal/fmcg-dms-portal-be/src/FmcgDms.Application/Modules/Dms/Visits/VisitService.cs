@@ -22,6 +22,7 @@ public interface IVisitService
 public sealed class VisitService(
     IVisitRepository visitRepo,
     IOutletRepository outletRepo,
+    IDistributorRepository distributorRepo,
     IUnitOfWork uow,
     IAuthorizationGuard guard,
     IDataScopeService scopes,
@@ -39,9 +40,21 @@ public sealed class VisitService(
         var (items, total) = await visitRepo.SearchAsync(
             tenantId, distributorId, outletId, salesRepUserId, status,
             scope.IsUnrestricted ? null : scope.DistributorIds, page, pageSize, ct);
+        var dLabels = new Dictionary<Guid, string>();
+        var oLabels = new Dictionary<Guid, string>();
+        foreach (var id in items.Select(x => x.DistributorId).Distinct())
+        {
+            var d = await distributorRepo.GetByIdAsync(tenantId, id, ct);
+            if (d is not null) dLabels[id] = d.Code + " — " + d.Name;
+        }
+        foreach (var id in items.Select(x => x.OutletId).Distinct())
+        {
+            var o = await outletRepo.GetByIdAsync(tenantId, id, ct);
+            if (o is not null) oLabels[id] = o.Code + " — " + o.Name;
+        }
         return new PagedResult<VisitDto>
         {
-            Items = items.Select(Map).ToList(), Page = page, PageSize = pageSize, TotalCount = total
+            Items = items.Select(x => Map(x, dLabels, oLabels)).ToList(), Page = page, PageSize = pageSize, TotalCount = total
         };
     }
 
@@ -109,7 +122,9 @@ public sealed class VisitService(
         return visit;
     }
 
-    private static VisitDto Map(Visit v) => new(
+    private static VisitDto Map(Visit v, IReadOnlyDictionary<Guid, string>? dists = null, IReadOnlyDictionary<Guid, string>? outlets = null) => new(
         v.Id, v.DistributorId, v.OutletId, v.SalesRouteId, v.SalesRepUserId,
-        v.PlannedAtUtc, v.CheckInAtUtc, v.CheckOutAtUtc, v.Status, v.Notes);
+        v.PlannedAtUtc, v.CheckInAtUtc, v.CheckOutAtUtc, v.Status, v.Notes,
+        dists is not null && dists.TryGetValue(v.DistributorId, out var dn) ? dn : null,
+        outlets is not null && outlets.TryGetValue(v.OutletId, out var on) ? on : null);
 }

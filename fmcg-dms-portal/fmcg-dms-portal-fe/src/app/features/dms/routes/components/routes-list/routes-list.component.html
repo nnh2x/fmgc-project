@@ -5,18 +5,30 @@
       <app-base-button type="primary" icon="plus" (click)="openCreate()">Thêm</app-base-button>
     </div>
   </app-page-header>
-  <app-base-table [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" settingsStorageKey="table-settings:dms-routes" />
+  <app-base-table (rowClick)="openDetail($event)" [columns]="columns()" [data]="store.items()" [loading]="store.loading()" [autoHeight]="true" settingsStorageKey="table-settings:dms-routes" />
 </app-page-container>
 <ng-template #actionTpl let-row>
+  <app-base-button size="small" type="link" (click)="openDetail(row)">Chi tiết</app-base-button>
+
   <app-base-button size="small" (click)="openEdit(row)">Sửa</app-base-button>
 </ng-template>
 <app-base-drawer [open]="drawerOpen()" (openChange)="drawerOpen.set($event)" [title]="editingId() ? 'Sửa tuyến' : 'Tạo tuyến'" [width]="520" [showFooter]="true">
   <form [formGroup]="form" nz-form nzLayout="vertical">
-    <nz-form-item><nz-form-label nzRequired>Distributor Id</nz-form-label><nz-form-control><input nz-input formControlName="distributorId" /></nz-form-control></nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzRequired>Nhà phân phối (NPP)</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="distributorId" [options]="rel.distributorOptions()" placeholder="Chọn Nhà phân phối (NPP)" />
+      </nz-form-control>
+    </nz-form-item>
     <nz-form-item><nz-form-label nzRequired>Code</nz-form-label><nz-form-control><input nz-input formControlName="code" /></nz-form-control></nz-form-item>
     <nz-form-item><nz-form-label nzRequired>Name</nz-form-label><nz-form-control><input nz-input formControlName="name" /></nz-form-control></nz-form-item>
     <nz-form-item><nz-form-label>Region</nz-form-label><nz-form-control><input nz-input formControlName="regionCode" /></nz-form-control></nz-form-item>
-    <nz-form-item><nz-form-label>Sales rep user id</nz-form-label><nz-form-control><input nz-input formControlName="assignedSalesRepUserId" /></nz-form-control></nz-form-item>
+    <nz-form-item>
+      <nz-form-label>Sales rep</nz-form-label>
+      <nz-form-control>
+        <app-base-select formControlName="assignedSalesRepUserId" [options]="rel.userOptions()" placeholder="Chọn Sales rep" />
+      </nz-form-control>
+    </nz-form-item>
     <nz-form-item><nz-form-label>Outlet Ids (comma-separated)</nz-form-label><nz-form-control><input nz-input formControlName="outletIdsText" placeholder="uuid1, uuid2" /></nz-form-control></nz-form-item>
   </form>
   <div footer style="display:flex;gap:8px;justify-content:flex-end">
@@ -24,3 +36,10 @@
     <app-base-button type="primary" (click)="submit()">Lưu</app-base-button>
   </div>
 </app-base-drawer>
+
+<app-entity-detail-drawer
+  [open]="detailOpen()" (openChange)="detailOpen.set($event)"
+  [title]="detailTitle()"
+  [record]="detailRow()"
+  [width]="560"
+/>
